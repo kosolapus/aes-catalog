@@ -1,0 +1,43 @@
+# Dev overlay: in-cluster infra, single replicas, debug logging, no HPA.
+config:
+  logLevel: debug
+  kafkaBrokers: aes-kafka:9092
+
+infra:
+  enabled: true
+
+image:
+  tag: dev
+  pullPolicy: Always
+
+services:
+  gateway:
+    enabled: true
+    replicas: 1
+    grpc: false
+    needsDB: false
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+    hpa: { enabled: false }
+    env:
+      AES_GATEWAY_REPOSITORY_ADDR: aes-platform-repository:9090
+      AES_GATEWAY_PROJECTION_ADDR: aes-platform-projection:9090
+  projection:
+    enabled: true
+    replicas: 1
+    grpc: true
+    needsDB: true
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+    hpa: { enabled: false }
+  interceptor:
+    enabled: true
+    replicas: 1
+    grpc: false
+    needsDB: true
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+    hpa: { enabled: false }

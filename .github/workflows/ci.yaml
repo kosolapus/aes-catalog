@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Nightly load-test run (NFR regression watch).
+    - cron: "0 2 * * *"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: bufbuild/buf-setup-action@v1
+      - run: buf lint
+      - run: buf build
+      - name: Breaking-change check against main
+        if: github.event_name == 'pull_request'
+        run: buf breaking --against '.git#branch=origin/main'
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Unit + integration + contract tests with coverage gate (>=80%)
+        run: make coverage-gate
+      - name: E2E tests (full evolution loop)
+        run: go test -race -count=1 ./tests/e2e/...
+      - name: Acceptance tests (AC-4 token cost, dashboards)
+        run: go test -race -count=1 ./tests/acceptance/...
+
+  compose-demo:
+    runs-on: ubuntu-latest
+    needs: [lint]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Compose demo startup within 5 minutes (AC-D1)
+        env:
+          AES_ACCEPTANCE_COMPOSE: "1"
+        run: go test -count=1 -timeout 20m -run TestComposeDemoStartup ./tests/acceptance/ -v
+
+  load-nightly:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Load tests (NFR thresholds)
+        run: go test -race -count=1 -timeout 30m ./tests/load/...
+
+  build:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: make build
+
+  helm-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint deploy/helm/aes-platform
+      - name: Render all environment overlays
+        run: |
+          helm template ci deploy/helm/aes-platform > /dev/null
+          for env in dev staging prod; do
+            helm template ci deploy/helm/aes-platform \
+              -f deploy/helm/aes-platform/values-$env.yaml > /dev/null
+          done
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    strategy:
+      matrix:
+        service: [ontology, repository, gateway, projection, interceptor, validation, migrate]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          docker build --build-arg SERVICE=${{ matrix.service }} \
+            -f deploy/docker/Dockerfile -t aes-${{ matrix.service }}:${{ github.sha }} .
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: aes-${{ matrix.service }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+  docker-push:
+    runs-on: ubuntu-latest
+    needs: [docker-build, helm-lint]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      packages: write
+      contents: read
+    strategy:
+      matrix:
+        service: [ontology, repository, gateway, projection, interceptor, validation, migrate]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          IMAGE=ghcr.io/${{ github.repository_owner }}/aes-${{ matrix.service }}
+          docker build --build-arg SERVICE=${{ matrix.service }} \
+            -f deploy/docker/Dockerfile -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest

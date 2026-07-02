@@ -1,0 +1,53 @@
+# Alerting rules per E08-F04-T02 / ADR-011. Validate with:
+#   promtool check rules deploy/observability/alerts.yml
+groups:
+  - name: aes-slo
+    rules:
+      - alert: ProjectionLatencyP99High
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(grpc_server_handling_seconds_bucket{service="projection"}[5m])) by (le)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: Projection p99 latency above 50ms
+          description: "p99 latency is {{ $value | humanizeDuration }} (SLO: 50ms, TRS NFR)."
+
+      - alert: InterceptorConsumerLagHigh
+        expr: sum(aes_kafka_consumer_lag{group="aes-interceptor-traces"}) > 1000
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: Interceptor Kafka lag above 1000
+          description: "Trace consumer lag is {{ $value }}; mining falls behind live traffic."
+
+      - alert: ValidationReviewQueueBacklog
+        expr: aes_validation_review_pending > 100
+        for: 15m
+        labels:
+          severity: warn
+        annotations:
+          summary: Human review queue backlog above 100
+          description: "{{ $value }} pending reviews; add reviewers or tune risk routing."
+
+      - alert: ServiceDown
+        expr: up{job="aes-services"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "AES service {{ $labels.service }} is down"
+          description: Prometheus cannot scrape /metrics for 2 minutes.
+
+      - alert: HighGRPCErrorRate
+        expr: |
+          sum(rate(grpc_server_requests_total{code!="OK"}[5m])) by (service)
+            / sum(rate(grpc_server_requests_total[5m])) by (service) > 0.05
+        for: 5m
+        labels:
+          severity: warn
+        annotations:
+          summary: "gRPC error rate above 5% on {{ $labels.service }}"

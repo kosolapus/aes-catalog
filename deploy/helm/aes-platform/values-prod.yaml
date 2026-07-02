@@ -1,0 +1,59 @@
+# Prod overlay: managed infra, pinned image tag, HPA, External Secrets.
+config:
+  logLevel: warn
+  kafkaBrokers: kafka-bootstrap.kafka.svc:9092
+  redisAddr: redis-master.data.svc:6379
+  minioEndpoint: s3.internal:9000
+  otlpEndpoint: otel-collector.observability.svc:4318
+
+infra:
+  enabled: false
+
+image:
+  # Pin an immutable release tag on every prod rollout; never latest.
+  tag: v0.1.0
+
+secrets:
+  # Managed by External Secrets Operator; chart renders no Secret resource.
+  existingSecret: aes-prod-secrets
+
+services:
+  gateway:
+    enabled: true
+    replicas: 3
+    grpc: false
+    needsDB: false
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { cpu: "2", memory: 2Gi }
+    hpa: { enabled: true, minReplicas: 3, maxReplicas: 20, targetCPU: 70 }
+    env:
+      AES_GATEWAY_REPOSITORY_ADDR: aes-platform-repository:9090
+      AES_GATEWAY_PROJECTION_ADDR: aes-platform-projection:9090
+  repository:
+    enabled: true
+    replicas: 2
+    grpc: true
+    needsDB: true
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: "2", memory: 4Gi }
+    hpa: { enabled: false }
+  projection:
+    enabled: true
+    replicas: 2
+    grpc: true
+    needsDB: true
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { cpu: "2", memory: 2Gi }
+    hpa: { enabled: true, minReplicas: 2, maxReplicas: 10, targetCPU: 70 }
+  interceptor:
+    enabled: true
+    replicas: 2
+    grpc: false
+    needsDB: true
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: "2", memory: 4Gi }
+    hpa: { enabled: true, minReplicas: 2, maxReplicas: 8, targetCPU: 70 }

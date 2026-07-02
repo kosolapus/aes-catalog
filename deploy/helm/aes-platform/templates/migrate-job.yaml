@@ -1,0 +1,33 @@
+{{- if .Values.migrate.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels:
+    {{- include "aes.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aes-migrate
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: migrate
+          image: {{ include "aes.image" (dict "root" . "name" "migrate") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: AES_MIGRATE_PG_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "aes.secretName" . }}
+                  key: pg-dsn
+{{- end }}

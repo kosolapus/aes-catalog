@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package events.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+enum ArtifactType {
+  ARTIFACT_TYPE_UNSPECIFIED = 0;
+  ARTIFACT_TYPE_SKILL = 1;
+  ARTIFACT_TYPE_ROUTINE = 2;
+  ARTIFACT_TYPE_REFLEX = 3;
+}
+
+enum ArtifactStatus {
+  ARTIFACT_STATUS_UNSPECIFIED = 0;
+  ARTIFACT_STATUS_DRAFT = 1;
+  ARTIFACT_STATUS_EXPERIMENTAL = 2;
+  ARTIFACT_STATUS_VERIFIED = 3;
+  ARTIFACT_STATUS_APPROVED = 4;
+  ARTIFACT_STATUS_DEPRECATED = 5;
+  ARTIFACT_STATUS_REJECTED = 6;
+}
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  RISK_LEVEL_LOW = 1;
+  RISK_LEVEL_MEDIUM = 2;
+  RISK_LEVEL_HIGH = 3;
+}
+
+// PromotionRecord is one lifecycle transition in the provenance chain.
+message PromotionRecord {
+  string from_status = 1;
+  string to_status = 2;
+  google.protobuf.Timestamp at = 3;
+}
+
+message Provenance {
+  repeated string source_sessions = 1;
+  repeated string parent_artifacts = 2;
+  string created_by = 3;
+  repeated PromotionRecord promotion_history = 4;
+}
+
+// ArtifactCandidate is published by the Interceptor to topic
+// `artifact.candidate.created`. Key: artifact_id.
+message ArtifactCandidate {
+  string event_id = 1;
+  string artifact_id = 2;
+  ArtifactType type = 3;
+  RiskLevel risk_level = 4;
+  string name = 5;
+  string description = 6;
+  google.protobuf.Struct parameters_schema = 7;
+  google.protobuf.Struct content = 8;
+  string content_hash = 9;
+  repeated string ontology_refs = 10;
+  Provenance provenance = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+// ValidationResult is published by the Validation service to topic
+// `artifact.validated`. Key: artifact_id.
+message ValidationResult {
+  string event_id = 1;
+  string artifact_id = 2;
+  ArtifactStatus new_status = 3;
+  string validation_mode = 4; // canary | sandbox | human_review
+  string reason = 5;
+  google.protobuf.Timestamp validated_at = 6;
+}
+
+// ArtifactPublished is published to topic `artifact.published` when an
+// artifact becomes available to agents. Key: artifact_id.
+message ArtifactPublished {
+  string event_id = 1;
+  string artifact_id = 2;
+  ArtifactStatus status = 3;
+  string version = 4;
+  google.protobuf.Timestamp published_at = 5;
+}
+
+// ArtifactDeprecated is published to topic `artifact.deprecated`.
+// Key: artifact_id.
+message ArtifactDeprecated {
+  string event_id = 1;
+  string artifact_id = 2;
+  string reason = 3;
+  google.protobuf.Timestamp deprecated_at = 4;
+}
+
+// ProjectionFeedback is published by the Projection Operator to topic
+// `projection.feedback` when an agent selects a tool. Key: session_id.
+message ProjectionFeedback {
+  string event_id = 1;
+  string session_id = 2;
+  string selected_tool_id = 3;
+  repeated string offered_tool_ids = 4;
+  google.protobuf.Timestamp selected_at = 5;
+}

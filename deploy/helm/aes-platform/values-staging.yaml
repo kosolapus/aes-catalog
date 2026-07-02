@@ -1,0 +1,17 @@
+# Staging overlay: external infra endpoints, moderate scaling, info logging.
+config:
+  logLevel: info
+  kafkaBrokers: kafka.staging.svc:9092
+  redisAddr: redis.staging.svc:6379
+  minioEndpoint: minio.staging.svc:9000
+  otlpEndpoint: otel-collector.staging.svc:4318
+
+infra:
+  enabled: false
+
+image:
+  tag: latest
+
+secrets:
+  # Secret provisioned by CI / External Secrets in the staging namespace.
+  existingSecret: aes-staging-secrets

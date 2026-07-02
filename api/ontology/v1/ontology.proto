@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package ontology.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// OntologyService manages entity types and their relations.
+// REST admin API per TRS §4.1 is generated via grpc-gateway.
+service OntologyService {
+  rpc CreateEntityType(CreateEntityTypeRequest) returns (CreateEntityTypeResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ontology/entity-types"
+      body: "*"
+    };
+  }
+  rpc GetEntityType(GetEntityTypeRequest) returns (GetEntityTypeResponse) {
+    option (google.api.http) = {get: "/api/v1/ontology/entity-types/{id}"};
+  }
+  rpc ListEntityTypes(ListEntityTypesRequest) returns (ListEntityTypesResponse) {
+    option (google.api.http) = {get: "/api/v1/ontology/entity-types"};
+  }
+  rpc UpdateEntityType(UpdateEntityTypeRequest) returns (UpdateEntityTypeResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/ontology/entity-types/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteEntityType(DeleteEntityTypeRequest) returns (DeleteEntityTypeResponse) {
+    option (google.api.http) = {delete: "/api/v1/ontology/entity-types/{id}"};
+  }
+
+  rpc CreateRelation(CreateRelationRequest) returns (CreateRelationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ontology/relations"
+      body: "*"
+    };
+  }
+  rpc ListRelationsByEntity(ListRelationsByEntityRequest) returns (ListRelationsByEntityResponse) {
+    option (google.api.http) = {get: "/api/v1/ontology/entity-types/{entity_id}/relations"};
+  }
+  rpc DeleteRelation(DeleteRelationRequest) returns (DeleteRelationResponse) {
+    option (google.api.http) = {delete: "/api/v1/ontology/relations/{id}"};
+  }
+
+  rpc ValidateMetadata(ValidateMetadataRequest) returns (ValidateMetadataResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ontology/validate"
+      body: "*"
+    };
+  }
+  rpc GetSchemaVersion(GetSchemaVersionRequest) returns (GetSchemaVersionResponse) {
+    option (google.api.http) = {get: "/api/v1/ontology/schema-version"};
+  }
+}
+
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_DSL_TOOL = 1;
+  ENTITY_KIND_SKILL = 2;
+  ENTITY_KIND_ROUTINE = 3;
+  ENTITY_KIND_REFLEX = 4;
+}
+
+enum RelationType {
+  RELATION_TYPE_UNSPECIFIED = 0;
+  RELATION_TYPE_REQUIRES = 1;
+  RELATION_TYPE_COMPOSED_OF = 2;
+  RELATION_TYPE_EVOLVES_TO = 3;
+}
+
+message EntityType {
+  string id = 1;
+  string name = 2;
+  EntityKind kind = 3;
+  google.protobuf.Struct schema = 4;
+  string version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message Relation {
+  string id = 1;
+  string from_entity_id = 2;
+  string to_entity_id = 3;
+  RelationType type = 4;
+}
+
+message CreateEntityTypeRequest {
+  string name = 1;
+  EntityKind kind = 2;
+  google.protobuf.Struct schema = 3;
+}
+
+message CreateEntityTypeResponse {
+  EntityType entity_type = 1;
+}
+
+message GetEntityTypeRequest {
+  string id = 1;
+}
+
+message GetEntityTypeResponse {
+  EntityType entity_type = 1;
+}
+
+message ListEntityTypesRequest {
+  EntityKind kind = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListEntityTypesResponse {
+  repeated EntityType entity_types = 1;
+  string next_page_token = 2;
+}
+
+message UpdateEntityTypeRequest {
+  string id = 1;
+  google.protobuf.Struct schema = 2;
+}
+
+message UpdateEntityTypeResponse {
+  EntityType entity_type = 1;
+}
+
+message DeleteEntityTypeRequest {
+  string id = 1;
+}
+
+message DeleteEntityTypeResponse {}
+
+message CreateRelationRequest {
+  string from_entity_id = 1;
+  string to_entity_id = 2;
+  RelationType type = 3;
+}
+
+message CreateRelationResponse {
+  Relation relation = 1;
+}
+
+message ListRelationsByEntityRequest {
+  string entity_id = 1;
+}
+
+message ListRelationsByEntityResponse {
+  repeated Relation relations = 1;
+}
+
+message DeleteRelationRequest {
+  string id = 1;
+}
+
+message DeleteRelationResponse {}
+
+message ValidateMetadataRequest {
+  string entity_type_id = 1;
+  google.protobuf.Struct metadata = 2;
+}
+
+message ValidateMetadataResponse {
+  bool valid = 1;
+  repeated string errors = 2;
+}
+
+message GetSchemaVersionRequest {}
+
+message GetSchemaVersionResponse {
+  string version = 1;
+}

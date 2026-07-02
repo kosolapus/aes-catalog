@@ -1,0 +1,150 @@
+{{- if .Values.infra.enabled }}
+{{/*
+Dev/demo-only in-cluster infrastructure. For staging/prod disable
+infra.enabled and use operators/managed services instead:
+Kafka -> Strimzi, PostgreSQL -> CloudNativePG/Bitnami, MinIO -> operator.
+*/}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aes-postgres
+  labels: { app.kubernetes.io/name: aes-postgres }
+spec:
+  serviceName: aes-postgres
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: aes-postgres }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: aes-postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.infra.postgresImage }}
+          ports: [{ containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_USER, value: aes }
+            - { name: POSTGRES_PASSWORD, value: aes }
+            - { name: POSTGRES_DB, value: aes }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+          readinessProbe:
+            exec: { command: [pg_isready, -U, aes, -d, aes] }
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.infra.storage.postgresSize }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aes-postgres
+spec:
+  selector: { app.kubernetes.io/name: aes-postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aes-kafka
+  labels: { app.kubernetes.io/name: aes-kafka }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: aes-kafka }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: aes-kafka }
+    spec:
+      containers:
+        - name: kafka
+          image: {{ .Values.infra.kafkaImage }}
+          ports: [{ containerPort: 9092 }]
+          env:
+            - { name: KAFKA_NODE_ID, value: "1" }
+            - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
+            - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
+            - { name: KAFKA_LISTENERS, value: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093" }
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://aes-kafka:9092" }
+            - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER }
+            - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aes-kafka
+spec:
+  selector: { app.kubernetes.io/name: aes-kafka }
+  ports: [{ port: 9092 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aes-redis
+  labels: { app.kubernetes.io/name: aes-redis }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: aes-redis }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: aes-redis }
+    spec:
+      containers:
+        - name: redis
+          image: {{ .Values.infra.redisImage }}
+          ports: [{ containerPort: 6379 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aes-redis
+spec:
+  selector: { app.kubernetes.io/name: aes-redis }
+  ports: [{ port: 6379 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aes-minio
+  labels: { app.kubernetes.io/name: aes-minio }
+spec:
+  serviceName: aes-minio
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: aes-minio }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: aes-minio }
+    spec:
+      containers:
+        - name: minio
+          image: {{ .Values.infra.minioImage }}
+          args: [server, /data]
+          ports: [{ containerPort: 9000 }]
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef: { name: {{ include "aes.secretName" . }}, key: minio-access-key }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "aes.secretName" . }}, key: minio-secret-key }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.infra.storage.minioSize }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aes-minio
+spec:
+  selector: { app.kubernetes.io/name: aes-minio }
+  ports: [{ port: 9000 }]
+{{- end }}

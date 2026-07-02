@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package repository.v1;
+
+import "events/v1/artifact.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// RepositoryService provides read access to stored artifacts.
+// Writes happen exclusively through Kafka events.
+// Read-only REST API per TRS §4.2 is generated via grpc-gateway.
+service RepositoryService {
+  rpc GetArtifact(GetArtifactRequest) returns (GetArtifactResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts/{id}"};
+  }
+  rpc ListArtifacts(ListArtifactsRequest) returns (ListArtifactsResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts"};
+  }
+  rpc SearchByEmbedding(SearchByEmbeddingRequest) returns (SearchByEmbeddingResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/artifacts:search"
+      body: "*"
+    };
+  }
+  rpc GetVersionHistory(GetVersionHistoryRequest) returns (GetVersionHistoryResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts/{artifact_id}/versions"};
+  }
+}
+
+message ArtifactMetrics {
+  int64 usage_count = 1;
+  double success_rate = 2;
+  int64 avg_latency_ms = 3;
+}
+
+message Artifact {
+  string id = 1;
+  events.v1.ArtifactType type = 2;
+  events.v1.ArtifactStatus status = 3;
+  events.v1.RiskLevel risk_level = 4;
+  string version = 5;
+  string content_hash = 6;
+  string name = 7;
+  string description = 8;
+  repeated string ontology_refs = 9;
+  google.protobuf.Struct parameters_schema = 10;
+  events.v1.Provenance provenance = 11;
+  ArtifactMetrics metrics = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  // Executable body (steps for skills/routines, code_ref for reflexes);
+  // needed by the gateway execution runtime (TRS §4.6).
+  google.protobuf.Struct content = 15;
+}
+
+message GetArtifactRequest {
+  string id = 1;
+}
+
+message GetArtifactResponse {
+  Artifact artifact = 1;
+}
+
+message ListArtifactsRequest {
+  events.v1.ArtifactStatus status = 1;
+  events.v1.ArtifactType type = 2;
+  string ontology_ref = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+  // Exact-name lookup, used by the execution runtime to resolve tools.
+  string name = 6;
+}
+
+message ListArtifactsResponse {
+  repeated Artifact artifacts = 1;
+  string next_page_token = 2;
+}
+
+message SearchByEmbeddingRequest {
+  repeated float embedding = 1;
+  int32 top_k = 2;
+  double min_similarity = 3;
+  events.v1.ArtifactStatus status_filter = 4;
+}
+
+message SearchResult {
+  Artifact artifact = 1;
+  double similarity = 2;
+}
+
+message SearchByEmbeddingResponse {
+  repeated SearchResult results = 1;
+}
+
+message GetVersionHistoryRequest {
+  string artifact_id = 1;
+}
+
+message ArtifactVersion {
+  string version = 1;
+  string content_hash = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message GetVersionHistoryResponse {
+  repeated ArtifactVersion versions = 1;
+}
