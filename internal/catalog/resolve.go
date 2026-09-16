@@ -39,9 +39,10 @@ func (a ResolvedAtom) IsOpenSpecDocument() bool { return a.ChangeID != "" && a.R
 
 // ResolveOptions tunes which artifacts a package may carry.
 type ResolveOptions struct {
-	// AllowExperimentalTools also accepts experimental tool artifacts,
-	// which is what federation mirrors produce before operator approval.
-	AllowExperimentalTools bool
+	// ApprovedOnly drops the experimental-tool allowance. By default
+	// experimental tools resolve, because that is the status federation
+	// mirrors produce before an operator approves them.
+	ApprovedOnly bool
 }
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -165,13 +166,13 @@ func resolvePin(ctx context.Context, store Store, pin PackagePin, want repositor
 	return art, nil
 }
 
-// checkStatus enforces the delivery gate: approved atoms only, plus
-// experimental tools when the caller opts in.
+// checkStatus enforces the delivery gate: approved atoms, plus experimental
+// tools unless the caller asked for approved-only.
 func checkStatus(art repository.Artifact, opt ResolveOptions) error {
 	if art.Status == repository.StatusApproved {
 		return nil
 	}
-	if opt.AllowExperimentalTools && art.Type == repository.TypeTool && art.Status == repository.StatusExperimental {
+	if !opt.ApprovedOnly && art.Type == repository.TypeTool && art.Status == repository.StatusExperimental {
 		return nil
 	}
 	return fmt.Errorf("resolved %s is %s, want approved", art.Name, art.Status)

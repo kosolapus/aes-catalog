@@ -26,8 +26,8 @@ func main() {
 	name := flag.String("name", "", "package artifact name")
 	target := flag.String("target", export.TargetCursor, "export target")
 	outDir := flag.String("out", "./out", "output directory")
-	allowExperimental := flag.Bool("allow-experimental-tools", false,
-		"also export experimental tool artifacts")
+	approvedOnly := flag.Bool("approved-only", false,
+		"reject experimental tools instead of exporting them")
 	flag.Parse()
 
 	if *name == "" {
@@ -61,7 +61,7 @@ func main() {
 	}
 
 	atoms, err := catalog.ResolvePackage(ctx, store, pkg, catalog.ResolveOptions{
-		AllowExperimentalTools: *allowExperimental,
+		ApprovedOnly: *approvedOnly,
 	})
 	if err != nil {
 		fatalf("resolve: %v", err)

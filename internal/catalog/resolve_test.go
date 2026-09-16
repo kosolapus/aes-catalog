@@ -68,7 +68,7 @@ func TestResolvePackageFlatPins(t *testing.T) {
 			},
 		},
 	}
-	atoms, err := catalog.ResolvePackage(context.Background(), store, pkg, catalog.ResolveOptions{AllowExperimentalTools: true})
+	atoms, err := catalog.ResolvePackage(context.Background(), store, pkg)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -97,7 +97,7 @@ func TestResolvePackageRejects(t *testing.T) {
 	}
 }
 
-func TestResolvePackageApprovedGateOnTools(t *testing.T) {
+func TestResolvePackageAllowsExperimentalTools(t *testing.T) {
 	store := newMem(repository.Artifact{
 		ID: "t1", Name: "fetch", Type: repository.TypeTool,
 		Status: repository.StatusExperimental, Version: "0.2.0",
@@ -105,11 +105,27 @@ func TestResolvePackageApprovedGateOnTools(t *testing.T) {
 	})
 	pkg := packageWith("tool:fetch@0.2.0")
 
-	if _, err := catalog.ResolvePackage(context.Background(), store, pkg); err == nil {
-		t.Fatal("experimental tool accepted without opt-in")
+	atoms, err := catalog.ResolvePackage(context.Background(), store, pkg)
+	if err != nil {
+		t.Fatal(err)
 	}
-	atoms, err := catalog.ResolvePackage(context.Background(), store, pkg,
-		catalog.ResolveOptions{AllowExperimentalTools: true})
+	if len(atoms) != 1 {
+		t.Fatalf("atoms = %d, want 1", len(atoms))
+	}
+	if _, err := catalog.ResolvePackage(context.Background(), store, pkg,
+		catalog.ResolveOptions{ApprovedOnly: true}); err == nil {
+		t.Fatal("experimental tool accepted under ApprovedOnly")
+	}
+}
+
+func TestResolvePackageApprovedOnlyKeepsApprovedTools(t *testing.T) {
+	store := newMem(repository.Artifact{
+		ID: "t1", Name: "fetch", Type: repository.TypeTool,
+		Status: repository.StatusApproved, Version: "1.0.0",
+		Content: map[string]any{"backend": "mcp", "mcp_source": "fixture", "catalog_kind": "tool"},
+	})
+	atoms, err := catalog.ResolvePackage(context.Background(), store, packageWith("tool:fetch@1.0.0"),
+		catalog.ResolveOptions{ApprovedOnly: true})
 	if err != nil {
 		t.Fatal(err)
 	}
