@@ -28,11 +28,20 @@ Threats:
 
 ### 2. Authentication & Authorization
 
-| Actor | Auth Method | Roles |
+Authentication is **split by surface** — each entry point has an explicit method and enforcement wave:
+
+| Surface | Auth method | Enforcement | Wave |
+| :--- | :--- | :--- | :--- |
+| Agent MCP (Gateway) | API-key or JWT (issued by Gateway) | Implemented | — |
+| Validation gRPC | OIDC JWT (`AES_VALIDATION_OIDC_ISSUER`, `AES_VALIDATION_OIDC_AUDIENCE`); dev fallback API-key | Partial — gRPC only | W4 completes REST |
+| Admin REST / BFF (Nuxt) | Full OIDC + API-key; role extraction in middleware | Required by remediation plan | W4 |
+| Service-to-service | mTLS client certificates | Implemented (kind/compose) | — |
+
+| Actor | Auth method | Roles |
 | :--- | :--- | :--- |
 | LLM Agent | API-key or JWT (issued by Gateway) | `agent` |
-| Human Reviewer | OAuth2/OIDC (Keycloak) | `reviewer` |
-| Admin | OAuth2/OIDC | `admin` |
+| Human Reviewer | OAuth2/OIDC (Keycloak) or API-key (dev) | `reviewer` |
+| Admin | OAuth2/OIDC + API-key | `admin` |
 | Service-to-Service | mTLS client certificates | `service` |
 
 RBAC matrix:
@@ -42,7 +51,7 @@ RBAC matrix:
 | tools/list | ✓ | — | ✓ |
 | tools/call | ✓ | — | ✓ |
 | Review artifact | — | ✓ | ✓ |
-| Manage ontology | — | — | ✓ |
+| Manage ontology | — | — | ✓ (admin-only; target enforced Wave 4) |
 | Deprecate artifact | — | — | ✓ |
 | View traces | — | ✓ | ✓ |
 
@@ -50,8 +59,8 @@ RBAC matrix:
 
 - **PII Scrubbing:** Gateway middleware removes/masks PII fields (email, phone, SSN patterns) from trace events before Kafka publish.
 - **Secrets:** Never in env plaintext in prod; use K8s Secrets / External Secrets Operator / Vault.
-- **Reflex Code:** Stored in MinIO with bucket policy deny-public; accessed only by sandbox runner.
-- **Audit Log:** All status transitions logged with actor, timestamp, reason.
+- **Reflex Code:** Stored in MinIO with bucket policy deny-public; accessed only by sandbox runner and gateway Reflex eval (Wave 1).
+- **Audit Log:** Unified audit writer on **all** status transitions with actor, timestamp, reason, and trigger — required by remediation plan Wave 3 ([ADR-013](ADR-013-implementation-closure.md) §11). Partial coverage on `ApplyVerdict` today; lifecycle sweep and admin transitions included in Wave 3 scope.
 
 ### 4. Sandbox Isolation
 
@@ -91,6 +100,8 @@ RBAC matrix:
 
 ## References
 - [TRS-AES-v2.md §10](../trs/TRS-AES-v2.md)
+- [ADR-013-implementation-closure.md](ADR-013-implementation-closure.md) — OIDC §10, audit §11
+- [ADR-017-ontology-and-catalog.md](ADR-017-ontology-and-catalog.md) — ontology admin-only
 - [E06-validation.md](../plan/epics/E06-validation.md)
 - [E08-hardening.md](../plan/epics/E08-hardening.md)
 
@@ -99,3 +110,4 @@ RBAC matrix:
 | Дата | Автор | Изменение |
 | :--- | :--- | :--- |
 | 2026-07-02 | AES Team | Initial acceptance |
+| 2026-07-03 | AES Team | Split auth surfaces, Wave 3/4 enforcement targets, audit scope |

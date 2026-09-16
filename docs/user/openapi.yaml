@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: AES Admin API
+  version: 1.0.0
+  description: REST endpoints consumed by the AES Admin UI (grpc-gateway).
+servers:
+  - url: http://localhost:8082
+    description: Repository
+  - url: http://localhost:8081
+    description: Ontology
+  - url: http://localhost:8185
+    description: Validation + Audit REST
+  - url: http://localhost:8186
+    description: Tool Registry
+  - url: http://localhost:8187
+    description: Telemetry
+paths:
+  /api/v1/artifacts:
+    get:
+      summary: List artifacts
+      tags: [Artifacts]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Artifact list
+  /api/v1/artifacts/{id}:
+    get:
+      summary: Get artifact
+      tags: [Artifacts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Artifact
+  /api/v1/artifacts/{artifact_id}/versions:
+    get:
+      summary: Version history
+      tags: [Artifacts]
+      parameters:
+        - name: artifact_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Versions
+  /api/v1/ontology/entity-types:
+    get:
+      summary: List entity types
+      tags: [Ontology]
+      responses:
+        '200':
+          description: Entity types
+    post:
+      summary: Create entity type
+      tags: [Ontology]
+      responses:
+        '200':
+          description: Created
+  /api/v1/reviews:
+    get:
+      summary: List pending reviews
+      tags: [Reviews]
+      responses:
+        '200':
+          description: Review queue
+  /api/v1/reviews/{review_id}:
+    get:
+      summary: Get review card
+      tags: [Reviews]
+      parameters:
+        - name: review_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Review card
+  /api/v1/reviews/{review_id}/verdict:
+    post:
+      summary: Submit verdict
+      tags: [Reviews]
+      parameters:
+        - name: review_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Accepted
+  /api/v1/audit/events:
+    get:
+      summary: List audit events
+      tags: [Audit]
+      responses:
+        '200':
+          description: Audit log
+  /api/v1/tool-sources:
+    get:
+      summary: List tool sources
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Sources
+    post:
+      summary: Create tool source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Created
+  /api/v1/tool-sources/{id}:
+    get:
+      summary: Get tool source
+      tags: [ToolSources]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Source
+    put:
+      summary: Update tool source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Updated
+    delete:
+      summary: Delete tool source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Deleted
+  /api/v1/tool-sources/{id}:sync:
+    post:
+      summary: Sync tools from source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Sync result
+  /api/v1/tool-sources/{source_id}/tools:
+    get:
+      summary: List cached federated tools
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Cached tools
+  /api/v1/sessions:
+    get:
+      summary: List MCP sessions
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: Session list
+  /api/v1/sessions/{session_id}:
+    get:
+      summary: Get session summary
+      tags: [Telemetry]
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Session
+  /api/v1/sessions/{session_id}/trace:
+    get:
+      summary: Session tool-call trace
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: Trace timeline
+  /api/v1/sessions/{session_id}/evolution:
+    get:
+      summary: Session evolution events
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: Evolution chain
+  /api/v1/metrics/product:
+    get:
+      summary: Product KPI snapshot
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: KPI metrics
+  /api/v1/artifacts/{artifact_id}/timeline:
+    get:
+      summary: Artifact lifecycle timeline
+      tags: [Telemetry]
+      parameters:
+        - name: artifact_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Timeline entries

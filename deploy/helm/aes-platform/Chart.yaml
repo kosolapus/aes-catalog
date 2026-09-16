@@ -1,11 +1,20 @@
 apiVersion: v2
 name: aes-platform
 description: >
-  Adaptive Execution Space (AES) platform: ontology, execution repository,
-  MCP gateway, projection operator, log interceptor and validation pipeline.
+  AES slim catalog platform: ontology, repository, registry and Admin UI.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
-keywords: [aes, mcp, agents]
+version: 0.2.0
+appVersion: "0.2.0"
+keywords: [aes, catalog, agents]
 maintainers:
   - name: AES Team
+dependencies:
+  - name: ontology
+    version: 0.1.0
+    condition: ontology.enabled
+  - name: repository
+    version: 0.1.0
+    condition: repository.enabled
+  - name: registry
+    version: 0.1.0
+    condition: registry.enabled

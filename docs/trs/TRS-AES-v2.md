@@ -1,10 +1,12 @@
 # ТЕХНИЧЕСКОЕ ЗАДАНИЕ v2.0
 ## на разработку платформы «Adaptive Execution Space» (AES)
 
+> **SUPERSEDED / HISTORICAL.** Evolution, Kafka write-bus, and MCP SessionEngine requirements in this document are no longer product scope. Normative requirements for the catalog pivot live in OpenSpec: [`openspec/changes/slim-catalog-pivot/`](../../openspec/changes/slim-catalog-pivot/) (then archived `openspec/specs/`). Do not rewrite this TRS in place to match the catalog.
+
 | Поле | Значение |
 | :--- | :--- |
 | **Версия документа** | 2.0 |
-| **Статус** | Утверждено к исполнению |
+| **Статус** | Superseded (historical) |
 | **Дата** | 2026-07-02 |
 | **Связанные ADR** | [ADR-001](../adr/ADR-001-go-stack.md) … [ADR-012](../adr/ADR-012-projection-caching.md) |
 | **План исполнения** | [PLAN.md](../plan/PLAN.md) |
@@ -75,7 +77,7 @@ flowchart TB
 | :--- | :--- | :--- |
 | Язык всех сервисов | **Go 1.22+** | [ADR-001](../adr/ADR-001-go-stack.md) |
 | Внутренний API | gRPC + protobuf | [ADR-004](../adr/ADR-004-contract-first-api.md) |
-| Внешний API | MCP (HTTP/SSE), REST | [ADR-004](../adr/ADR-004-contract-first-api.md) |
+| Внешний API | MCP (Streamable HTTP), REST | [ADR-004](../adr/ADR-004-contract-first-api.md) |
 | Шина событий | Apache Kafka | [ADR-002](../adr/ADR-002-kafka-event-bus.md) |
 | Реляционное хранилище | PostgreSQL 16 + pgvector | [ADR-005](../adr/ADR-005-storage-strategy.md) |
 | Object Storage | MinIO / S3 | [ADR-005](../adr/ADR-005-storage-strategy.md) |
@@ -202,7 +204,7 @@ flowchart TB
 **Функции:**
 - Реализация спецификации Model Context Protocol.
 - Маршрутизация `tools/list` → Projection Operator.
-- Маршрутизация `tools/call` → Execution Runtime (или проксирование к реальным бэкендам).
+- Маршрутизация `tools/call` → Execution Runtime (Skill/Routine interpreter; Reflex eval — [ADR-013](../adr/ADR-013-implementation-closure.md) §7, Wave 1).
 - Аутентификация и авторизация агентов (JWT/API-key).
 - Стриминг логов исполнения → Kafka (`agent.trace.completed`).
 
@@ -249,7 +251,13 @@ flowchart TB
 
 Статусная модель и правила переходов — см. [ADR-008](../adr/ADR-008-artifact-lifecycle.md).
 
-### 5.2. Модель лога исполнения (Trace Event)
+### 5.2. Модель событий агента (Agent Event, ADR-018)
+
+Primary topic: `agent.events` (key=`session_id`). Kinds: `task.started`, `context.set`, `context.revised`, `tools.offered`, `tool.selected`, `tool.invoked`, `task.completed`.
+
+`tool.invoked` dual-publishes to deprecated `agent.trace.completed` (`TraceEvent`) for one release.
+
+Legacy trace shape (subset of `tool.invoked`):
 
 ```json
 {
@@ -271,8 +279,9 @@ flowchart TB
 
 | Topic | Key | Producer | Consumer(s) | Schema |
 | :--- | :--- | :--- | :--- | :--- |
-| `agent.trace.completed` | `session_id` | aes-gateway | aes-interceptor | `TraceEvent` (protobuf) |
-| `artifact.candidate.created` | `artifact_id` | aes-interceptor | aes-validation, aes-repository | `ArtifactCandidate` |
+| `agent.events` | `session_id` | aes-gateway | aes-telemetry, aes-repository | `AgentEvent` (protobuf) |
+| `agent.trace.completed` | `session_id` | aes-gateway (dual-publish) | aes-interceptor (legacy) | `TraceEvent` (protobuf) |
+| `artifact.candidate.created` | `artifact_id` | aes-gateway (session evolution), aes-interceptor (legacy) | aes-validation, aes-repository | `ArtifactCandidate` |
 | `artifact.validated` | `artifact_id` | aes-validation | aes-repository | `ValidationResult` |
 | `artifact.published` | `artifact_id` | aes-validation | aes-projection, aes-repository | `ArtifactPublished` |
 | `artifact.deprecated` | `artifact_id` | aes-repository | aes-projection | `ArtifactDeprecated` |
@@ -386,6 +395,8 @@ flowchart TB
 
 - **mTLS** между всеми внутренними gRPC-сервисами (cert-manager в K8s).
 - **AuthN/AuthZ** на Gateway: JWT или API-key; RBAC roles: `agent`, `reviewer`, `admin`.
+  Reviewer/admin — JWT/API-key today; full OIDC on admin REST/BFF — [ADR-013](../adr/ADR-013-implementation-closure.md) §10, Wave 4.
+- **Audit trail:** переходы статусов записываются в `promotion_history`; unified `audit_log` на все transitions — [ADR-013](../adr/ADR-013-implementation-closure.md) §11, Wave 3.
 - **Sandbox isolation:** NetworkPolicy deny-all; ephemeral containers; no host mounts.
 - **PII scrubbing:** Gateway фильтрует PII из trace events перед публикацией в Kafka.
 - **Secrets:** Vault / K8s Secrets; никогда в env plaintext в prod.
@@ -434,8 +445,8 @@ flowchart TB
 | # | Критерий | Проверка |
 | :--- | :--- | :--- |
 | AC-1 | Агент выполняет задачу, используя только инструменты Projection Operator | E2E test: agent task → tools/list → tools/call → success |
-| AC-2 | После N успешных выполнений паттерна Interceptor создаёт кандидат Skill | Integration test: inject N trace events → assert `artifact.candidate.created` |
-| AC-3 | Кандидат проходит валидацию и становится доступен агенту без перезагрузки | E2E: candidate → validation → publish → tools/list includes new tool |
+| AC-2 | После N успешных **task** Gateway синтезирует Skill; LLM-агент проходит полную лестницу | E2E: `TestFullEvolutionE2E` (Ollama); regression: `TestFullEvolutionE2E_Synthetic` |
+| AC-3 | Кандидат проходит валидацию и становится доступен агенту без перезагрузки | E2E: `TestFullEvolutionE2E` (skill/routine/reflex lifecycle) |
 | AC-4 | Token-cost повторяющейся задачи снижается ≥ 20% после компиляции в Reflex | Benchmark: before/after token count comparison |
 | AC-5 | Latency tools/list ≤ 50 ms p99 при 10 000 артефактов | k6 load test |
 

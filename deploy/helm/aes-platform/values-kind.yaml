@@ -1,0 +1,49 @@
+# Kind CI overlay: in-cluster Postgres, local images via kind load.
+global:
+  config:
+    logLevel: info
+  tls:
+    enabled: false
+    mountPath: /etc/aes/tls
+  secrets:
+    existingSecret: ""
+  image:
+    registry: aes-local
+    tag: ci
+    pullPolicy: IfNotPresent
+
+config:
+  logLevel: info
+
+infra:
+  enabled: true
+  postgresImage: pgvector/pgvector:pg16
+  storage:
+    postgresSize: 5Gi
+
+tls:
+  enabled: false
+
+secrets:
+  existingSecret: ""
+
+image:
+  registry: aes-local
+  tag: ci
+  pullPolicy: IfNotPresent
+
+networkPolicy:
+  enabled: false
+
+ontology:
+  hpa: { enabled: false }
+
+repository:
+  hpa: { enabled: false }
+
+registry:
+  enabled: true
+  hpa: { enabled: false }
+
+admin:
+  enabled: true

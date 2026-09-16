@@ -21,3 +21,4 @@ linters:
           - errcheck
     paths:
       - gen
+      - web/admin/node_modules

@@ -18,15 +18,22 @@ import (
 type Type string
 
 const (
+	TypeTool    Type = "tool"
 	TypeSkill   Type = "skill"
 	TypeRoutine Type = "routine"
 	TypeReflex  Type = "reflex"
+	// Slim catalog kinds (slice B).
+	TypeRule           Type = "rule"
+	TypePrompt         Type = "prompt"
+	TypePackage        Type = "package"
+	TypeOpenSpecChange Type = "openspec_change"
 )
 
 // Valid reports whether the type is defined.
 func (t Type) Valid() bool {
 	switch t {
-	case TypeSkill, TypeRoutine, TypeReflex:
+	case TypeTool, TypeSkill, TypeRoutine, TypeReflex,
+		TypeRule, TypePrompt, TypePackage, TypeOpenSpecChange:
 		return true
 	}
 	return false
@@ -42,24 +49,31 @@ const (
 	StatusApproved     Status = "approved"
 	StatusDeprecated   Status = "deprecated"
 	StatusRejected     Status = "rejected"
+	// Slim catalog review states (slice B).
+	StatusInReview Status = "in_review"
+	StatusArchived Status = "archived"
 )
 
 // Valid reports whether the status is defined.
 func (s Status) Valid() bool {
 	switch s {
-	case StatusDraft, StatusExperimental, StatusVerified, StatusApproved, StatusDeprecated, StatusRejected:
+	case StatusDraft, StatusExperimental, StatusVerified, StatusApproved, StatusDeprecated, StatusRejected,
+		StatusInReview, StatusArchived:
 		return true
 	}
 	return false
 }
 
-// transitions encodes the ADR-008 state machine.
+// transitions encodes the lifecycle state machine. The draft →
+// experimental → verified path stays for legacy mined tools; the slim
+// catalog review path is draft → in_review → approved → archived.
 var transitions = map[Status][]Status{
-	StatusDraft:        {StatusExperimental, StatusVerified, StatusRejected, StatusDeprecated},
+	StatusDraft:        {StatusExperimental, StatusVerified, StatusInReview, StatusRejected, StatusDeprecated},
 	StatusExperimental: {StatusVerified, StatusDeprecated},
 	StatusVerified:     {StatusApproved, StatusRejected},
-	StatusApproved:     {StatusDeprecated},
-	// StatusRejected and StatusDeprecated are terminal.
+	StatusInReview:     {StatusApproved, StatusRejected},
+	StatusApproved:     {StatusDeprecated, StatusArchived},
+	// StatusRejected, StatusDeprecated and StatusArchived are terminal.
 }
 
 // CanTransition reports whether from → to is allowed by ADR-008.
@@ -83,17 +97,31 @@ const (
 
 // PromotionRecord is one lifecycle transition in the provenance chain.
 type PromotionRecord struct {
-	From string    `json:"from"`
-	To   string    `json:"to"`
-	At   time.Time `json:"at"`
+	From    string    `json:"from"`
+	To      string    `json:"to"`
+	At      time.Time `json:"at"`
+	Actor   string    `json:"actor,omitempty"`
+	Reason  string    `json:"reason,omitempty"`
+	Trigger string    `json:"trigger,omitempty"`
+}
+
+// TransitionMeta captures audit fields for a lifecycle transition.
+type TransitionMeta struct {
+	Actor   string
+	Reason  string
+	Trigger string
 }
 
 // Provenance records artifact origins and its promotion history (TRS §4.2).
 type Provenance struct {
-	SourceSessions   []string          `json:"source_sessions"`
-	ParentArtifacts  []string          `json:"parent_artifacts"`
-	CreatedBy        string            `json:"created_by"`
-	PromotionHistory []PromotionRecord `json:"promotion_history,omitempty"`
+	SourceSessions    []string          `json:"source_sessions"`
+	ParentArtifacts   []string          `json:"parent_artifacts"`
+	CreatedBy         string            `json:"created_by"`
+	PromotionHistory  []PromotionRecord `json:"promotion_history,omitempty"`
+	// FormationLineage captures how the artifact was assembled: mining
+	// signals, parent skill/reflex transitions, and misfit/rollback reasons.
+	// Stored as JSONB; not mirrored in events.v1.Provenance proto fields.
+	FormationLineage map[string]any `json:"formation_lineage,omitempty"`
 }
 
 // Metrics aggregates usage statistics.

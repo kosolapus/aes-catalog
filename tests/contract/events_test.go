@@ -7,70 +7,10 @@ import (
 	"testing"
 
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	eventsv1 "github.com/aes-platform/aes/gen/events/v1"
 )
-
-func TestTraceEventSchema(t *testing.T) {
-	params, _ := structpb.NewStruct(map[string]any{"url": "https://example.com"})
-	ev := &eventsv1.TraceEvent{
-		EventId:       "ev-1",
-		SessionId:     "sess-1",
-		Timestamp:     timestamppb.Now(),
-		ToolName:      "http_get",
-		InputParams:   params,
-		LatencyMs:     42,
-		AgentId:       "agent-1",
-		CorrelationId: "sess-1",
-	}
-
-	data, err := proto.Marshal(ev)
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-
-	var got eventsv1.TraceEvent
-	if err := proto.Unmarshal(data, &got); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-	if got.SessionId != "sess-1" || got.ToolName != "http_get" || got.LatencyMs != 42 {
-		t.Errorf("roundtrip mismatch: %+v", &got)
-	}
-}
-
-func TestArtifactCandidateSchema(t *testing.T) {
-	c := &eventsv1.ArtifactCandidate{
-		EventId:      "ev-2",
-		ArtifactId:   "art-1",
-		Type:         eventsv1.ArtifactType_ARTIFACT_TYPE_SKILL,
-		RiskLevel:    eventsv1.RiskLevel_RISK_LEVEL_LOW,
-		Name:         "fetch-and-parse",
-		ContentHash:  "abc123",
-		OntologyRefs: []string{"domain.finance", "action.read"},
-		Provenance: &eventsv1.Provenance{
-			SourceSessions:  []string{"sess-1", "sess-2"},
-			ParentArtifacts: []string{"tool_http_get"},
-			CreatedBy:       "interceptor_v1",
-		},
-	}
-
-	data, err := proto.Marshal(c)
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-	var got eventsv1.ArtifactCandidate
-	if err := proto.Unmarshal(data, &got); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-	if got.Provenance.CreatedBy != "interceptor_v1" {
-		t.Errorf("provenance lost in roundtrip")
-	}
-	if len(got.OntologyRefs) != 2 {
-		t.Errorf("ontology_refs lost in roundtrip")
-	}
-}
 
 func TestArtifactStatusEnumComplete(t *testing.T) {
 	// ADR-008 status model requires exactly these statuses.
@@ -89,22 +29,64 @@ func TestArtifactStatusEnumComplete(t *testing.T) {
 	}
 }
 
-func TestArtifactPublishedSchema(t *testing.T) {
-	p := &eventsv1.ArtifactPublished{
-		EventId:    "ev-3",
-		ArtifactId: "art-1",
-		Status:     eventsv1.ArtifactStatus_ARTIFACT_STATUS_EXPERIMENTAL,
-		Version:    "0.1.0",
+func TestArtifactTypeEnumComplete(t *testing.T) {
+	// The slim catalog stores skills, routines, reflexes and tools.
+	want := []eventsv1.ArtifactType{
+		eventsv1.ArtifactType_ARTIFACT_TYPE_SKILL,
+		eventsv1.ArtifactType_ARTIFACT_TYPE_ROUTINE,
+		eventsv1.ArtifactType_ARTIFACT_TYPE_REFLEX,
+		eventsv1.ArtifactType_ARTIFACT_TYPE_TOOL,
 	}
+	for _, typ := range want {
+		if typ == eventsv1.ArtifactType_ARTIFACT_TYPE_UNSPECIFIED {
+			t.Errorf("type %v maps to UNSPECIFIED", typ)
+		}
+	}
+}
+
+func TestProvenanceSchema(t *testing.T) {
+	p := &eventsv1.Provenance{
+		SourceSessions:  []string{"sess-1", "sess-2"},
+		ParentArtifacts: []string{"tool_http_get"},
+		CreatedBy:       "operator",
+		PromotionHistory: []*eventsv1.PromotionRecord{{
+			FromStatus: "draft",
+			ToStatus:   "experimental",
+			At:         timestamppb.Now(),
+			Actor:      "operator",
+			Reason:     "manual promotion",
+			Trigger:    "admin",
+		}},
+	}
+
 	data, err := proto.Marshal(p)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	var got eventsv1.ArtifactPublished
+	var got eventsv1.Provenance
 	if err := proto.Unmarshal(data, &got); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if got.Version != "0.1.0" {
-		t.Errorf("version lost in roundtrip")
+	if got.GetCreatedBy() != "operator" {
+		t.Errorf("created_by lost in roundtrip")
+	}
+	if len(got.GetSourceSessions()) != 2 {
+		t.Errorf("source_sessions lost in roundtrip")
+	}
+	if len(got.GetPromotionHistory()) != 1 || got.GetPromotionHistory()[0].GetToStatus() != "experimental" {
+		t.Errorf("promotion_history lost in roundtrip: %+v", got.GetPromotionHistory())
+	}
+}
+
+func TestRiskLevelEnumComplete(t *testing.T) {
+	want := []eventsv1.RiskLevel{
+		eventsv1.RiskLevel_RISK_LEVEL_LOW,
+		eventsv1.RiskLevel_RISK_LEVEL_MEDIUM,
+		eventsv1.RiskLevel_RISK_LEVEL_HIGH,
+	}
+	for _, r := range want {
+		if r == eventsv1.RiskLevel_RISK_LEVEL_UNSPECIFIED {
+			t.Errorf("risk level %v maps to UNSPECIFIED", r)
+		}
 	}
 }

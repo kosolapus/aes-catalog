@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"sync"
 	"testing"
 	"time"
 
@@ -13,12 +12,9 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	_ "github.com/lib/pq"
-	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/aes-platform/aes/gen/events/v1"
 	"github.com/aes-platform/aes/internal/repository"
 	"github.com/aes-platform/aes/migrations"
-	"github.com/aes-platform/aes/pkg/kafka"
 	"github.com/aes-platform/aes/pkg/testutil"
 )
 
@@ -65,7 +61,7 @@ func TestIntegrationDraftTTL(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	lc := repository.NewLifecycle(db, repository.LifecyclePolicy{
+	lc := repository.NewLifecycle(store, repository.LifecyclePolicy{
 		DraftTTL:        7 * 24 * time.Hour,
 		ExperimentalTTL: 30 * 24 * time.Hour,
 	}, nil)
@@ -88,25 +84,10 @@ func TestIntegrationDraftTTL(t *testing.T) {
 	}
 }
 
-type capturingPublisher struct {
-	mu     sync.Mutex
-	events []*eventsv1.ArtifactDeprecated
-}
-
-func (p *capturingPublisher) Publish(_ context.Context, topic, _ string, msg proto.Message) error {
-	if topic != kafka.TopicArtifactDeprecated {
-		return nil
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.events = append(p.events, proto.Clone(msg).(*eventsv1.ArtifactDeprecated))
-	return nil
-}
-
-// TestIntegrationSweepPublishesDeprecated covers C7 / TRS §5.3: the
-// repository lifecycle sweep emits artifact.deprecated, enforces the
-// EXPERIMENTAL LRU cap and hard-deletes old DEPRECATED rows (ADR-008).
-func TestIntegrationSweepPublishesDeprecated(t *testing.T) {
+// TestIntegrationSweepDeprecates covers C7: the repository lifecycle sweep
+// deprecates expired artifacts, enforces the EXPERIMENTAL LRU cap and
+// hard-deletes old DEPRECATED rows (ADR-008).
+func TestIntegrationSweepDeprecates(t *testing.T) {
 	dsn := testutil.StartPostgres(t)
 
 	src, _ := iofs.New(migrations.FS, ".")
@@ -170,13 +151,12 @@ func TestIntegrationSweepPublishesDeprecated(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pub := &capturingPublisher{}
-	lc := repository.NewLifecycle(db, repository.LifecyclePolicy{
+	lc := repository.NewLifecycle(store, repository.LifecyclePolicy{
 		DraftTTL:            7 * 24 * time.Hour,
 		ExperimentalTTL:     30 * 24 * time.Hour,
 		ExperimentalLimit:   2,
 		DeprecatedRetention: 90 * 24 * time.Hour,
-	}, nil).WithPublisher(pub)
+	}, nil)
 
 	n, err := lc.Sweep(ctx)
 	if err != nil {
@@ -186,18 +166,14 @@ func TestIntegrationSweepPublishesDeprecated(t *testing.T) {
 		t.Errorf("swept = %d, want 2 (stale draft + LRU-evicted experimental)", n)
 	}
 
-	deprecatedIDs := map[string]string{}
-	for _, ev := range pub.events {
-		deprecatedIDs[ev.GetArtifactId()] = ev.GetReason()
-		if ev.GetEventId() == "" {
-			t.Error("deprecated event without event_id")
+	for _, id := range []string{stale.ID, expIDs[0]} {
+		a, err := store.Get(ctx, id)
+		if err != nil {
+			t.Fatalf("get %s: %v", id, err)
 		}
-	}
-	if _, ok := deprecatedIDs[stale.ID]; !ok {
-		t.Errorf("no artifact.deprecated event for stale draft %s; got %v", stale.ID, deprecatedIDs)
-	}
-	if _, ok := deprecatedIDs[expIDs[0]]; !ok {
-		t.Errorf("no artifact.deprecated event for LRU-evicted %s; got %v", expIDs[0], deprecatedIDs)
+		if a.Status != repository.StatusDeprecated {
+			t.Errorf("artifact %s status = %s, want deprecated", id, a.Status)
+		}
 	}
 
 	// Hard-deleted artifact is gone.
@@ -251,7 +227,7 @@ func TestIntegrationLifecycleRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	lc := repository.NewLifecycle(db, repository.DefaultLifecyclePolicy(), nil)
+	lc := repository.NewLifecycle(store, repository.DefaultLifecyclePolicy(), nil)
 	runCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {

@@ -55,13 +55,20 @@ Accepted
 | `EXPERIMENTAL` | `DEPRECATED` | TTL expired (default 30 days) | Repository (auto) |
 | `DRAFT` | `DEPRECATED` | TTL expired (default 7 days) | Repository (auto) |
 
+**Forbidden transitions (no backward degrade):**
+- `APPROVED` → `VERIFIED`, `EXPERIMENTAL`, or `DRAFT` — demotion must go through `DEPRECATED`.
+- Any transition that lowers trust level without explicit deprecation is rejected at the API layer.
+
+**Admin transitions (Wave 3):** status changes initiated by admin/reviewer flow through Validation service → Kafka (`TransitionArtifactStatus`), not direct SQL. Repository consumer applies `UpdateStatus`, writes `promotion_history`, and triggers audit ([ADR-009](ADR-009-validation-orchestration.md), [ADR-010](ADR-010-security.md)).
+
 ### 3. Versioning
 
 - **Semver:** `MAJOR.MINOR.PATCH`.
 - `MAJOR` — breaking change in parameters_schema or behavior.
 - `MINOR` — new parameters, backward-compatible behavior change.
 - `PATCH` — metadata/fix without behavior change.
-- Initial version: `0.1.0` (DRAFT/EXPERIMENTAL), `1.0.0` (first APPROVED).
+- Initial version: `0.1.0` (DRAFT/EXPERIMENTAL).
+- **First APPROVED bump:** on the first transition to `APPROVED`, version is set to `1.0.0` (major release of a production-ready artifact). Subsequent APPROVED revisions follow semver rules above.
 
 ### 4. Content Addressing
 
@@ -77,7 +84,19 @@ Accepted
 | `EXPERIMENTAL` | 30 days | 1000 active | → `DEPRECATED` if unused |
 | `VERIFIED` | — | — | No auto-expiry |
 | `APPROVED` | — | — | No auto-expiry |
-| `DEPRECATED` | 90 days | — | Hard delete (archive to S3) |
+| `DEPRECATED` | 90 days | — | Hard delete after archive (see §6) |
+
+### 6. Hard Delete and Archive Policy
+
+Before any `DELETE FROM artifacts WHERE status = DEPRECATED` (lifecycle sweep, Wave 3):
+
+1. Export artifact JSON + all `artifact_versions` + provenance chain to MinIO bucket `aes-archives/{artifact_id}/{timestamp}.json`.
+2. Verify upload success.
+3. Only then execute PostgreSQL hard delete.
+
+Active artifacts (`DRAFT` through `APPROVED`) are retained without TTL. `DEPRECATED` rows are purged 90 days after deprecation, **after** archive.
+
+Lifecycle sweep **must** use `UpdateStatus` + unified audit writer + `promotion_history` — not raw SQL status updates ([ADR-013](ADR-013-implementation-closure.md) §11, §14).
 
 ## Consequences
 
@@ -102,6 +121,10 @@ Accepted
 
 ## References
 - [TRS-AES-v2.md §5.1](../trs/TRS-AES-v2.md)
+- [ADR-005-storage-strategy.md](ADR-005-storage-strategy.md) — `aes-archives` bucket
+- [ADR-009-validation-orchestration.md](ADR-009-validation-orchestration.md) — admin transitions
+- [ADR-013-implementation-closure.md](ADR-013-implementation-closure.md) — archive, lifecycle admin
+- [ADR-017-ontology-and-catalog.md](ADR-017-ontology-and-catalog.md)
 - [E02-repository.md](../plan/epics/E02-repository.md)
 - [E06-validation.md](../plan/epics/E06-validation.md)
 
@@ -110,3 +133,4 @@ Accepted
 | Дата | Автор | Изменение |
 | :--- | :--- | :--- |
 | 2026-07-02 | AES Team | Initial acceptance |
+| 2026-07-03 | AES Team | Archive-before-delete, APPROVED 1.0.0 bump, admin transitions, no backward degrade |

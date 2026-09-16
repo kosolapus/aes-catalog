@@ -12,6 +12,7 @@ import (
 	_ "github.com/lib/pq"
 
 	repositoryv1 "github.com/aes-platform/aes/gen/repository/v1"
+	eventsv1 "github.com/aes-platform/aes/gen/events/v1"
 	"github.com/aes-platform/aes/internal/repository"
 	"github.com/aes-platform/aes/migrations"
 	"github.com/aes-platform/aes/pkg/testutil"
@@ -213,7 +214,7 @@ func TestIntegrationVectorSearch(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results, err := store.SearchByEmbedding(ctx, mkEmbedding(0.89), 10, 0.5)
+	results, err := store.SearchByEmbedding(ctx, mkEmbedding(0.89), 10, 0.5, "")
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -244,5 +245,119 @@ func TestIntegrationVectorSearch(t *testing.T) {
 	}
 	if resp.GetResults()[0].GetSimilarity() <= 0.5 {
 		t.Errorf("similarity = %f, want > 0.5", resp.GetResults()[0].GetSimilarity())
+	}
+}
+
+// TestIntegrationVectorSearchWithStatusFilter ensures deprecated artifacts are
+// excluded when status_filter is set (O4).
+func TestIntegrationVectorSearchWithStatusFilter(t *testing.T) {
+	store := setupRepoStore(t)
+	ctx := context.Background()
+
+	mkEmbedding := func(seed float32) []float32 {
+		v := make([]float32, 384)
+		for i := range v {
+			v[i] = seed
+		}
+		v[0] = 1
+		return v
+	}
+	emb := mkEmbedding(0.9)
+
+	active := draftArtifact("active-tool")
+	active.Embedding = emb
+	stored, err := store.Upsert(ctx, active)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateStatus(ctx, stored.ID, repository.StatusVerified); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateStatus(ctx, stored.ID, repository.StatusApproved); err != nil {
+		t.Fatal(err)
+	}
+
+	deprecated := draftArtifact("deprecated-tool")
+	deprecated.Embedding = emb
+	dep, err := store.Upsert(ctx, deprecated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateStatus(ctx, dep.ID, repository.StatusVerified); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateStatus(ctx, dep.ID, repository.StatusApproved); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.UpdateStatus(ctx, dep.ID, repository.StatusDeprecated); err != nil {
+		t.Fatal(err)
+	}
+
+	results, err := store.SearchByEmbedding(ctx, emb, 10, 0.5, repository.StatusApproved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) == 0 {
+		t.Fatal("expected approved matches")
+	}
+	for _, r := range results {
+		if r.Artifact.Status != repository.StatusApproved {
+			t.Errorf("result status = %s, want approved", r.Artifact.Status)
+		}
+		if r.Artifact.Name == "deprecated-tool" {
+			t.Error("deprecated artifact included with approved filter")
+		}
+	}
+
+	srv := repository.NewGRPCServer(store)
+	resp, err := srv.SearchByEmbedding(ctx, &repositoryv1.SearchByEmbeddingRequest{
+		Embedding:     emb,
+		TopK:          10,
+		MinSimilarity: 0.5,
+		StatusFilter:  eventsv1.ArtifactStatus_ARTIFACT_STATUS_APPROVED,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range resp.GetResults() {
+		if r.GetArtifact().GetName() == "deprecated-tool" {
+			t.Error("grpc search returned deprecated artifact")
+		}
+	}
+}
+
+// TestIntegrationListArtifactsPagination verifies offset/limit page tokens (Wave 6).
+func TestIntegrationListArtifactsPagination(t *testing.T) {
+	store := setupRepoStore(t)
+	ctx := context.Background()
+	srv := repository.NewGRPCServer(store)
+
+	for i := 0; i < 5; i++ {
+		name := "page-artifact-" + string(rune('a'+i))
+		if _, err := store.Upsert(ctx, draftArtifact(name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	page1, err := srv.ListArtifacts(ctx, &repositoryv1.ListArtifactsRequest{PageSize: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page1.GetArtifacts()) != 2 {
+		t.Fatalf("page1 len = %d, want 2", len(page1.GetArtifacts()))
+	}
+	if page1.GetNextPageToken() == "" {
+		t.Fatal("expected next_page_token on page 1")
+	}
+
+	page2, err := srv.ListArtifacts(ctx, &repositoryv1.ListArtifactsRequest{
+		PageSize:  2,
+		PageToken: page1.GetNextPageToken(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page2.GetArtifacts()) != 2 {
+		t.Fatalf("page2 len = %d, want 2", len(page2.GetArtifacts()))
 	}
 }

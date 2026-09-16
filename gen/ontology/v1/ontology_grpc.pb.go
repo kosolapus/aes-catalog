@@ -28,7 +28,14 @@ const (
 	OntologyService_ListRelationsByEntity_FullMethodName = "/ontology.v1.OntologyService/ListRelationsByEntity"
 	OntologyService_DeleteRelation_FullMethodName        = "/ontology.v1.OntologyService/DeleteRelation"
 	OntologyService_ValidateMetadata_FullMethodName      = "/ontology.v1.OntologyService/ValidateMetadata"
+	OntologyService_ValidateOntologyRefs_FullMethodName  = "/ontology.v1.OntologyService/ValidateOntologyRefs"
 	OntologyService_GetSchemaVersion_FullMethodName      = "/ontology.v1.OntologyService/GetSchemaVersion"
+	OntologyService_PublishSchema_FullMethodName         = "/ontology.v1.OntologyService/PublishSchema"
+	OntologyService_ListTaxonomyDomains_FullMethodName   = "/ontology.v1.OntologyService/ListTaxonomyDomains"
+	OntologyService_CreateTaxonomyDomain_FullMethodName  = "/ontology.v1.OntologyService/CreateTaxonomyDomain"
+	OntologyService_UpdateTaxonomyDomain_FullMethodName  = "/ontology.v1.OntologyService/UpdateTaxonomyDomain"
+	OntologyService_DeleteTaxonomyDomain_FullMethodName  = "/ontology.v1.OntologyService/DeleteTaxonomyDomain"
+	OntologyService_GetOntologyGraph_FullMethodName      = "/ontology.v1.OntologyService/GetOntologyGraph"
 )
 
 // OntologyServiceClient is the client API for OntologyService service.
@@ -47,7 +54,14 @@ type OntologyServiceClient interface {
 	ListRelationsByEntity(ctx context.Context, in *ListRelationsByEntityRequest, opts ...grpc.CallOption) (*ListRelationsByEntityResponse, error)
 	DeleteRelation(ctx context.Context, in *DeleteRelationRequest, opts ...grpc.CallOption) (*DeleteRelationResponse, error)
 	ValidateMetadata(ctx context.Context, in *ValidateMetadataRequest, opts ...grpc.CallOption) (*ValidateMetadataResponse, error)
+	ValidateOntologyRefs(ctx context.Context, in *ValidateOntologyRefsRequest, opts ...grpc.CallOption) (*ValidateOntologyRefsResponse, error)
 	GetSchemaVersion(ctx context.Context, in *GetSchemaVersionRequest, opts ...grpc.CallOption) (*GetSchemaVersionResponse, error)
+	PublishSchema(ctx context.Context, in *PublishSchemaRequest, opts ...grpc.CallOption) (*PublishSchemaResponse, error)
+	ListTaxonomyDomains(ctx context.Context, in *ListTaxonomyDomainsRequest, opts ...grpc.CallOption) (*ListTaxonomyDomainsResponse, error)
+	CreateTaxonomyDomain(ctx context.Context, in *CreateTaxonomyDomainRequest, opts ...grpc.CallOption) (*CreateTaxonomyDomainResponse, error)
+	UpdateTaxonomyDomain(ctx context.Context, in *UpdateTaxonomyDomainRequest, opts ...grpc.CallOption) (*UpdateTaxonomyDomainResponse, error)
+	DeleteTaxonomyDomain(ctx context.Context, in *DeleteTaxonomyDomainRequest, opts ...grpc.CallOption) (*DeleteTaxonomyDomainResponse, error)
+	GetOntologyGraph(ctx context.Context, in *GetOntologyGraphRequest, opts ...grpc.CallOption) (*GetOntologyGraphResponse, error)
 }
 
 type ontologyServiceClient struct {
@@ -148,10 +162,80 @@ func (c *ontologyServiceClient) ValidateMetadata(ctx context.Context, in *Valida
 	return out, nil
 }
 
+func (c *ontologyServiceClient) ValidateOntologyRefs(ctx context.Context, in *ValidateOntologyRefsRequest, opts ...grpc.CallOption) (*ValidateOntologyRefsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateOntologyRefsResponse)
+	err := c.cc.Invoke(ctx, OntologyService_ValidateOntologyRefs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *ontologyServiceClient) GetSchemaVersion(ctx context.Context, in *GetSchemaVersionRequest, opts ...grpc.CallOption) (*GetSchemaVersionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetSchemaVersionResponse)
 	err := c.cc.Invoke(ctx, OntologyService_GetSchemaVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ontologyServiceClient) PublishSchema(ctx context.Context, in *PublishSchemaRequest, opts ...grpc.CallOption) (*PublishSchemaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublishSchemaResponse)
+	err := c.cc.Invoke(ctx, OntologyService_PublishSchema_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ontologyServiceClient) ListTaxonomyDomains(ctx context.Context, in *ListTaxonomyDomainsRequest, opts ...grpc.CallOption) (*ListTaxonomyDomainsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTaxonomyDomainsResponse)
+	err := c.cc.Invoke(ctx, OntologyService_ListTaxonomyDomains_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ontologyServiceClient) CreateTaxonomyDomain(ctx context.Context, in *CreateTaxonomyDomainRequest, opts ...grpc.CallOption) (*CreateTaxonomyDomainResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateTaxonomyDomainResponse)
+	err := c.cc.Invoke(ctx, OntologyService_CreateTaxonomyDomain_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ontologyServiceClient) UpdateTaxonomyDomain(ctx context.Context, in *UpdateTaxonomyDomainRequest, opts ...grpc.CallOption) (*UpdateTaxonomyDomainResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateTaxonomyDomainResponse)
+	err := c.cc.Invoke(ctx, OntologyService_UpdateTaxonomyDomain_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ontologyServiceClient) DeleteTaxonomyDomain(ctx context.Context, in *DeleteTaxonomyDomainRequest, opts ...grpc.CallOption) (*DeleteTaxonomyDomainResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteTaxonomyDomainResponse)
+	err := c.cc.Invoke(ctx, OntologyService_DeleteTaxonomyDomain_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ontologyServiceClient) GetOntologyGraph(ctx context.Context, in *GetOntologyGraphRequest, opts ...grpc.CallOption) (*GetOntologyGraphResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOntologyGraphResponse)
+	err := c.cc.Invoke(ctx, OntologyService_GetOntologyGraph_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +258,14 @@ type OntologyServiceServer interface {
 	ListRelationsByEntity(context.Context, *ListRelationsByEntityRequest) (*ListRelationsByEntityResponse, error)
 	DeleteRelation(context.Context, *DeleteRelationRequest) (*DeleteRelationResponse, error)
 	ValidateMetadata(context.Context, *ValidateMetadataRequest) (*ValidateMetadataResponse, error)
+	ValidateOntologyRefs(context.Context, *ValidateOntologyRefsRequest) (*ValidateOntologyRefsResponse, error)
 	GetSchemaVersion(context.Context, *GetSchemaVersionRequest) (*GetSchemaVersionResponse, error)
+	PublishSchema(context.Context, *PublishSchemaRequest) (*PublishSchemaResponse, error)
+	ListTaxonomyDomains(context.Context, *ListTaxonomyDomainsRequest) (*ListTaxonomyDomainsResponse, error)
+	CreateTaxonomyDomain(context.Context, *CreateTaxonomyDomainRequest) (*CreateTaxonomyDomainResponse, error)
+	UpdateTaxonomyDomain(context.Context, *UpdateTaxonomyDomainRequest) (*UpdateTaxonomyDomainResponse, error)
+	DeleteTaxonomyDomain(context.Context, *DeleteTaxonomyDomainRequest) (*DeleteTaxonomyDomainResponse, error)
+	GetOntologyGraph(context.Context, *GetOntologyGraphRequest) (*GetOntologyGraphResponse, error)
 	mustEmbedUnimplementedOntologyServiceServer()
 }
 
@@ -212,8 +303,29 @@ func (UnimplementedOntologyServiceServer) DeleteRelation(context.Context, *Delet
 func (UnimplementedOntologyServiceServer) ValidateMetadata(context.Context, *ValidateMetadataRequest) (*ValidateMetadataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateMetadata not implemented")
 }
+func (UnimplementedOntologyServiceServer) ValidateOntologyRefs(context.Context, *ValidateOntologyRefsRequest) (*ValidateOntologyRefsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateOntologyRefs not implemented")
+}
 func (UnimplementedOntologyServiceServer) GetSchemaVersion(context.Context, *GetSchemaVersionRequest) (*GetSchemaVersionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSchemaVersion not implemented")
+}
+func (UnimplementedOntologyServiceServer) PublishSchema(context.Context, *PublishSchemaRequest) (*PublishSchemaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PublishSchema not implemented")
+}
+func (UnimplementedOntologyServiceServer) ListTaxonomyDomains(context.Context, *ListTaxonomyDomainsRequest) (*ListTaxonomyDomainsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTaxonomyDomains not implemented")
+}
+func (UnimplementedOntologyServiceServer) CreateTaxonomyDomain(context.Context, *CreateTaxonomyDomainRequest) (*CreateTaxonomyDomainResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateTaxonomyDomain not implemented")
+}
+func (UnimplementedOntologyServiceServer) UpdateTaxonomyDomain(context.Context, *UpdateTaxonomyDomainRequest) (*UpdateTaxonomyDomainResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateTaxonomyDomain not implemented")
+}
+func (UnimplementedOntologyServiceServer) DeleteTaxonomyDomain(context.Context, *DeleteTaxonomyDomainRequest) (*DeleteTaxonomyDomainResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteTaxonomyDomain not implemented")
+}
+func (UnimplementedOntologyServiceServer) GetOntologyGraph(context.Context, *GetOntologyGraphRequest) (*GetOntologyGraphResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOntologyGraph not implemented")
 }
 func (UnimplementedOntologyServiceServer) mustEmbedUnimplementedOntologyServiceServer() {}
 func (UnimplementedOntologyServiceServer) testEmbeddedByValue()                         {}
@@ -398,6 +510,24 @@ func _OntologyService_ValidateMetadata_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _OntologyService_ValidateOntologyRefs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateOntologyRefsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).ValidateOntologyRefs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_ValidateOntologyRefs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).ValidateOntologyRefs(ctx, req.(*ValidateOntologyRefsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _OntologyService_GetSchemaVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetSchemaVersionRequest)
 	if err := dec(in); err != nil {
@@ -412,6 +542,114 @@ func _OntologyService_GetSchemaVersion_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(OntologyServiceServer).GetSchemaVersion(ctx, req.(*GetSchemaVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OntologyService_PublishSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PublishSchemaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).PublishSchema(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_PublishSchema_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).PublishSchema(ctx, req.(*PublishSchemaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OntologyService_ListTaxonomyDomains_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTaxonomyDomainsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).ListTaxonomyDomains(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_ListTaxonomyDomains_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).ListTaxonomyDomains(ctx, req.(*ListTaxonomyDomainsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OntologyService_CreateTaxonomyDomain_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateTaxonomyDomainRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).CreateTaxonomyDomain(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_CreateTaxonomyDomain_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).CreateTaxonomyDomain(ctx, req.(*CreateTaxonomyDomainRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OntologyService_UpdateTaxonomyDomain_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateTaxonomyDomainRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).UpdateTaxonomyDomain(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_UpdateTaxonomyDomain_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).UpdateTaxonomyDomain(ctx, req.(*UpdateTaxonomyDomainRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OntologyService_DeleteTaxonomyDomain_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTaxonomyDomainRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).DeleteTaxonomyDomain(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_DeleteTaxonomyDomain_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).DeleteTaxonomyDomain(ctx, req.(*DeleteTaxonomyDomainRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OntologyService_GetOntologyGraph_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOntologyGraphRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OntologyServiceServer).GetOntologyGraph(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OntologyService_GetOntologyGraph_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OntologyServiceServer).GetOntologyGraph(ctx, req.(*GetOntologyGraphRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -460,8 +698,36 @@ var OntologyService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _OntologyService_ValidateMetadata_Handler,
 		},
 		{
+			MethodName: "ValidateOntologyRefs",
+			Handler:    _OntologyService_ValidateOntologyRefs_Handler,
+		},
+		{
 			MethodName: "GetSchemaVersion",
 			Handler:    _OntologyService_GetSchemaVersion_Handler,
+		},
+		{
+			MethodName: "PublishSchema",
+			Handler:    _OntologyService_PublishSchema_Handler,
+		},
+		{
+			MethodName: "ListTaxonomyDomains",
+			Handler:    _OntologyService_ListTaxonomyDomains_Handler,
+		},
+		{
+			MethodName: "CreateTaxonomyDomain",
+			Handler:    _OntologyService_CreateTaxonomyDomain_Handler,
+		},
+		{
+			MethodName: "UpdateTaxonomyDomain",
+			Handler:    _OntologyService_UpdateTaxonomyDomain_Handler,
+		},
+		{
+			MethodName: "DeleteTaxonomyDomain",
+			Handler:    _OntologyService_DeleteTaxonomyDomain_Handler,
+		},
+		{
+			MethodName: "GetOntologyGraph",
+			Handler:    _OntologyService_GetOntologyGraph_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

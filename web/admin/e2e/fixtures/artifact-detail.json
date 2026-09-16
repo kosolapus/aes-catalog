@@ -1,0 +1,19 @@
+{
+  "artifact": {
+    "id": "33333333-3333-3333-3333-333333333301",
+    "name": "demo__search",
+    "type": "ARTIFACT_TYPE_TOOL",
+    "status": "ARTIFACT_STATUS_VERIFIED",
+    "ontology_refs": ["domain.web"]
+  },
+  "versions": {
+    "versions": [
+      {
+        "version": "1",
+        "contentHash": "abc123",
+        "createdAt": "2026-07-06T09:00:00Z"
+      }
+    ]
+  },
+  "provenance": null
+}

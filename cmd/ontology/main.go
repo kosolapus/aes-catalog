@@ -16,6 +16,7 @@ import (
 
 	ontologyv1 "github.com/aes-platform/aes/gen/ontology/v1"
 	"github.com/aes-platform/aes/internal/ontology"
+	"github.com/aes-platform/aes/pkg/adminauth"
 	"github.com/aes-platform/aes/pkg/config"
 	aesgrpc "github.com/aes-platform/aes/pkg/grpc"
 	"github.com/aes-platform/aes/pkg/service"
@@ -61,7 +62,28 @@ func main() {
 		log.Error("listen grpc", "addr", grpcAddr, "err", err)
 		os.Exit(1)
 	}
-	serverOpts, err := aesgrpc.ServerOptions(cfg, log, svc.Obs().Registry())
+
+	adminAuth, err := adminauth.New(adminauth.Config{
+		APIKeys:      cfg.String("api_keys", globalCfg.String("admin_api_keys", "")),
+		OIDCIssuer:   cfg.String("oidc_issuer", ""),
+		OIDCAudience: cfg.String("oidc_audience", ""),
+		DevFallback:  true,
+	})
+	if err != nil {
+		log.Error("admin auth", "err", err)
+		os.Exit(1)
+	}
+	if adminAuth.StrictOIDC() {
+		log.Info("ontology OIDC auth enabled", "issuer", cfg.String("oidc_issuer", ""))
+	} else if adminAuth.Enabled() {
+		log.Info("ontology API-key auth enabled")
+	}
+
+	var authInterceptors []grpc.UnaryServerInterceptor
+	if adminAuth.Enabled() {
+		authInterceptors = append(authInterceptors, adminAuth.UnaryInterceptor(adminauth.OntologyMutationRules()))
+	}
+	serverOpts, err := aesgrpc.ServerOptions(cfg, log, svc.Obs().Registry(), authInterceptors...)
 	if err != nil {
 		log.Error("grpc server options", "err", err)
 		os.Exit(1)

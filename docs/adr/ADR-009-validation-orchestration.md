@@ -54,7 +54,7 @@ stateDiagram-v2
 | Component | Implementation | Trigger |
 | :--- | :--- | :--- |
 | Risk Router | Kafka consumer → switch by `risk_level` | `artifact.candidate.created` |
-| Canary Monitor | Background goroutine + Prometheus query | After EXPERIMENTAL publish |
+| Canary Monitor | Background goroutine + **repository usage metrics** | After EXPERIMENTAL publish |
 | Sandbox Runner | K8s Job creation via client-go | risk=medium |
 | Review Queue | PostgreSQL table + REST API | risk=high |
 | Status Publisher | Kafka producer | On any terminal transition |
@@ -88,6 +88,39 @@ spec:
 
 For docker-compose (no K8s): sandbox runs as `docker run --rm --network=sandbox-net`.
 
+### Canary Metrics Source
+
+Canary auto-promote and auto-rollback read **repository artifact usage metrics** (call count, error rate, latency aggregates from trace ingestion) — not Prometheus queries. This keeps canary decisions consistent with the catalog's ground truth ([ADR-005](ADR-005-storage-strategy.md)).
+
+### Admin Command Surface (Kafka-only Writes)
+
+Admin and reviewer mutations that change artifact state **must** publish Kafka events; direct repository gRPC writes for lifecycle are forbidden:
+
+| RPC | Event / effect | Wave |
+| :--- | :--- | :--- |
+| `TransitionArtifactStatus` | `artifact.metadata.updated` / status transition | W3 |
+| `UpdateArtifactOntologyRefs` | `artifact.metadata.updated` | W3 |
+
+Validation service is the sole publisher for these admin commands. Repository consumer applies changes idempotently.
+
+### High-Risk Path
+
+For `risk=high` candidates, a single human verdict may advance the artifact through review in one step:
+
+```
+DRAFT → (review queued) → VERIFIED + APPROVED
+```
+
+When the reviewer approves a high-risk card, Validation publishes both sandbox-equivalent verification and APPROVED status in one atomic verdict flow. Reject and edit paths unchanged.
+
+### External Notifiers (Wave 3 — required)
+
+Slack incoming webhook and Jira REST issue creation **must** be implemented in [`internal/validation/notify.go`](../../internal/validation/notify.go) — not optional stubs:
+
+- Env: `AES_VALIDATION_SLACK_WEBHOOK_URL`, `AES_VALIDATION_JIRA_*`
+- Notify on: review queued, verdict applied, canary rollback
+- Blocking test: `TestSlackJiraNotifierDelivery` ([ADR-013](ADR-013-implementation-closure.md) §9)
+
 ## Consequences
 
 ### Positive
@@ -111,6 +144,9 @@ For docker-compose (no K8s): sandbox runs as `docker run --rm --network=sandbox-
 
 ## References
 - [TRS-AES-v2.md §4.4](../trs/TRS-AES-v2.md)
+- [ADR-008-artifact-lifecycle.md](ADR-008-artifact-lifecycle.md)
+- [ADR-010-security.md](ADR-010-security.md)
+- [ADR-013-implementation-closure.md](ADR-013-implementation-closure.md)
 - [E06-validation.md](../plan/epics/E06-validation.md)
 
 ## Review History
@@ -118,3 +154,4 @@ For docker-compose (no K8s): sandbox runs as `docker run --rm --network=sandbox-
 | Дата | Автор | Изменение |
 | :--- | :--- | :--- |
 | 2026-07-02 | AES Team | Initial acceptance |
+| 2026-07-03 | AES Team | Repository canary metrics, admin Kafka commands, high-risk path, Slack/Jira required |

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "aes": {
+      "url": "http://localhost:8090/mcp",
+      "headers": {
+        "Authorization": "Bearer aes-dev"
+      }
+    }
+  }
+}

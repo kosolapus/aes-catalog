@@ -1,0 +1,48 @@
+# Secure overlay: mount local mTLS certs for gRPC services (ADR-010).
+# Generate certs first: ./scripts/gen-mtls-certs.sh
+# Usage:
+#   docker compose -f deploy/compose/docker-compose.yaml \
+#     -f deploy/compose/docker-compose.mtls.yaml --profile dev up -d --build
+
+x-mtls-volumes: &mtls-volumes
+  - ./certs/mtls:/etc/aes/tls:ro
+
+services:
+  ontology:
+    volumes: *mtls-volumes
+    environment:
+      AES_ONTOLOGY_TLS_CERT: /etc/aes/tls/ontology-cert.pem
+      AES_ONTOLOGY_TLS_KEY: /etc/aes/tls/ontology-key.pem
+      AES_ONTOLOGY_TLS_CA: /etc/aes/tls/ontology-ca.pem
+
+  repository:
+    volumes: *mtls-volumes
+    environment:
+      AES_REPOSITORY_TLS_CERT: /etc/aes/tls/repository-cert.pem
+      AES_REPOSITORY_TLS_KEY: /etc/aes/tls/repository-key.pem
+      AES_REPOSITORY_TLS_CA: /etc/aes/tls/repository-ca.pem
+
+  projection:
+    volumes: *mtls-volumes
+    environment:
+      AES_PROJECTION_TLS_CERT: /etc/aes/tls/projection-cert.pem
+      AES_PROJECTION_TLS_KEY: /etc/aes/tls/projection-key.pem
+      AES_PROJECTION_TLS_CA: /etc/aes/tls/projection-ca.pem
+
+  validation:
+    volumes: *mtls-volumes
+    environment:
+      AES_VALIDATION_TLS_CERT: /etc/aes/tls/validation-cert.pem
+      AES_VALIDATION_TLS_KEY: /etc/aes/tls/validation-key.pem
+      AES_VALIDATION_TLS_CA: /etc/aes/tls/validation-ca.pem
+
+  gateway:
+    volumes: *mtls-volumes
+    environment:
+      AES_GATEWAY_TLS_CERT: /etc/aes/tls/gateway-cert.pem
+      AES_GATEWAY_TLS_KEY: /etc/aes/tls/gateway-key.pem
+      AES_GATEWAY_TLS_CA: /etc/aes/tls/gateway-ca.pem
+
+# Kafka TLS/SASL: point AES services at a Strimzi TLS listener or set
+# AES_KAFKA_TLS_CA (+ optional client cert) and AES_KAFKA_SASL_* on each
+# service when using the secure profile against managed Kafka.
