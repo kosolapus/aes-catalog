@@ -1,0 +1,4 @@
+web/admin/node_modules
+web/admin/.nuxt
+web/admin/.output
+web/admin/.pnpm-store

@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+package registry.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// RegistryService manages federated tool sources (external MCP, scripts, builtins).
+service RegistryService {
+  rpc CreateToolSource(CreateToolSourceRequest) returns (CreateToolSourceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tool-sources"
+      body: "*"
+    };
+  }
+  rpc GetToolSource(GetToolSourceRequest) returns (GetToolSourceResponse) {
+    option (google.api.http) = {get: "/api/v1/tool-sources/{id}"};
+  }
+  rpc ListToolSources(ListToolSourcesRequest) returns (ListToolSourcesResponse) {
+    option (google.api.http) = {get: "/api/v1/tool-sources"};
+  }
+  rpc UpdateToolSource(UpdateToolSourceRequest) returns (UpdateToolSourceResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/tool-sources/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteToolSource(DeleteToolSourceRequest) returns (DeleteToolSourceResponse) {
+    option (google.api.http) = {delete: "/api/v1/tool-sources/{id}"};
+  }
+  rpc SyncToolSource(SyncToolSourceRequest) returns (SyncToolSourceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tool-sources/{id}:sync"
+      body: "*"
+    };
+  }
+  rpc HealthCheckToolSource(HealthCheckToolSourceRequest) returns (HealthCheckToolSourceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tool-sources/{id}:health-check"
+      body: "*"
+    };
+  }
+  rpc ListCachedTools(ListCachedToolsRequest) returns (ListCachedToolsResponse) {
+    option (google.api.http) = {get: "/api/v1/tool-sources/{source_id}/tools"};
+  }
+  rpc ReconcileLegacyFederated(ReconcileLegacyFederatedRequest) returns (ReconcileLegacyFederatedResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tool-sources:reconcile-legacy"
+      body: "*"
+    };
+  }
+  rpc CreateIntegrationSkill(CreateIntegrationSkillRequest) returns (CreateIntegrationSkillResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tool-sources/{source_id}/integration-skill"
+      body: "*"
+    };
+  }
+}
+
+enum ToolSourceKind {
+  TOOL_SOURCE_KIND_UNSPECIFIED = 0;
+  TOOL_SOURCE_KIND_MCP_HTTP = 1;
+  TOOL_SOURCE_KIND_MCP_STDIO = 2;
+  TOOL_SOURCE_KIND_BUILTIN = 3;
+  TOOL_SOURCE_KIND_SCRIPT = 4;
+  TOOL_SOURCE_KIND_REPOSITORY = 5;
+}
+
+enum ToolSourceStatus {
+  TOOL_SOURCE_STATUS_UNSPECIFIED = 0;
+  TOOL_SOURCE_STATUS_ACTIVE = 1;
+  TOOL_SOURCE_STATUS_DISABLED = 2;
+  TOOL_SOURCE_STATUS_ERROR = 3;
+}
+
+message ToolSource {
+  string id = 1;
+  string name = 2;
+  ToolSourceKind kind = 3;
+  google.protobuf.Struct config = 4;
+  ToolSourceStatus status = 5;
+  google.protobuf.Timestamp last_sync_at = 6;
+  string last_error = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  // Operator-chosen namespace for federated tool names (slug__tool_name).
+  string slug = 10;
+}
+
+message CachedTool {
+  string source_id = 1;
+  string name = 2;
+  string namespaced_name = 3;
+  string description = 4;
+  google.protobuf.Struct input_schema = 5;
+}
+
+message CreateToolSourceRequest {
+  string name = 1;
+  ToolSourceKind kind = 2;
+  google.protobuf.Struct config = 3;
+  string slug = 4;
+}
+
+message CreateToolSourceResponse {
+  ToolSource source = 1;
+}
+
+message GetToolSourceRequest {
+  string id = 1;
+}
+
+message GetToolSourceResponse {
+  ToolSource source = 1;
+}
+
+message ListToolSourcesRequest {
+  ToolSourceKind kind = 1;
+  ToolSourceStatus status = 2;
+}
+
+message ListToolSourcesResponse {
+  repeated ToolSource sources = 1;
+}
+
+message UpdateToolSourceRequest {
+  string id = 1;
+  string name = 2;
+  ToolSourceKind kind = 3;
+  google.protobuf.Struct config = 4;
+  ToolSourceStatus status = 5;
+}
+
+message UpdateToolSourceResponse {
+  ToolSource source = 1;
+}
+
+message DeleteToolSourceRequest {
+  string id = 1;
+}
+
+message DeleteToolSourceResponse {}
+
+message SyncToolSourceRequest {
+  string id = 1;
+}
+
+message SyncToolSourceResponse {
+  ToolSource source = 1;
+  int32 tools_synced = 2;
+}
+
+message HealthCheckToolSourceRequest {
+  string id = 1;
+}
+
+message HealthCheckToolSourceResponse {
+  bool healthy = 1;
+  string message = 2;
+}
+
+message ListCachedToolsRequest {
+  string source_id = 1;
+}
+
+message ListCachedToolsResponse {
+  repeated CachedTool tools = 1;
+}
+
+message ReconcileLegacyFederatedRequest {}
+
+message ReconcileLegacyFederatedResponse {
+  int32 deprecated_count = 1;
+}
+
+message CreateIntegrationSkillRequest {
+  string source_id = 1;
+  string skill_name = 2;
+  string description = 3;
+  repeated string domain_refs = 4;
+  repeated string tool_names = 5;
+}
+
+message CreateIntegrationSkillResponse {
+  string artifact_id = 1;
+  string artifact_name = 2;
+}

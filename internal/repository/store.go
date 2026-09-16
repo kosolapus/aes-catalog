@@ -1,11 +1,13 @@
 package repository
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,14 +17,29 @@ import (
 // ErrNotFound is returned when a requested artifact does not exist.
 var ErrNotFound = errors.New("artifact not found")
 
+// AuditWriter persists lifecycle audit entries.
+type AuditWriter interface {
+	Write(ctx context.Context, actor, action, artifactID string, details map[string]any) error
+}
+
 // Store persists artifacts in PostgreSQL (+pgvector).
 type Store struct {
-	db *sql.DB
+	db    *sql.DB
+	audit AuditWriter
 }
 
 // NewStore wraps an open database handle.
 func NewStore(db *sql.DB) *Store {
 	return &Store{db: db}
+}
+
+// WithAudit enables audit_log writes on status transitions.
+func (s *Store) WithAudit(audit AuditWriter) *Store {
+	if s == nil {
+		return nil
+	}
+	s.audit = audit
+	return s
 }
 
 // ListFilter narrows ListArtifacts results.
@@ -31,13 +48,28 @@ type ListFilter struct {
 	Type        Type
 	OntologyRef string
 	Name        string
+	CatalogKind string
 	Limit       int
+	Offset      int
+}
+
+// UpsertOptions controls upsert behaviour for seed/admin paths.
+type UpsertOptions struct {
+	// RefreshMetadata updates description, schema, status, and provenance
+	// even when the content hash is unchanged. Interceptor dedup must leave
+	// this false (default).
+	RefreshMetadata bool
 }
 
 // Upsert inserts a new artifact or updates the existing one with the same
 // name. On content change a new version row is appended (E02-F04); when the
-// content hash is unchanged the row is left intact (dedup by hash).
-func (s *Store) Upsert(ctx context.Context, a Artifact) (Artifact, error) {
+// content hash is unchanged the row is left intact (dedup by hash) unless
+// UpsertOptions.RefreshMetadata is set.
+func (s *Store) Upsert(ctx context.Context, a Artifact, opts ...UpsertOptions) (Artifact, error) {
+	var opt UpsertOptions
+	if len(opts) > 0 {
+		opt = opts[0]
+	}
 	if err := a.Validate(); err != nil {
 		return Artifact{}, err
 	}
@@ -63,7 +95,13 @@ func (s *Store) Upsert(ctx context.Context, a Artifact) (Artifact, error) {
 	}
 
 	if existing.ContentHash == a.ContentHash {
-		return existing, nil // dedup: no change
+		if !opt.RefreshMetadata || metadataEqual(existing, a) {
+			return existing, nil // dedup: no change
+		}
+		a.ID = existing.ID
+		a.Version = existing.Version
+		a.ContentHash = existing.ContentHash
+		return s.updateMetadata(ctx, a)
 	}
 
 	next, err := NextVersion(existing.Version, BumpMinor)
@@ -73,6 +111,59 @@ func (s *Store) Upsert(ctx context.Context, a Artifact) (Artifact, error) {
 	a.ID = existing.ID
 	a.Version = next
 	return s.update(ctx, a)
+}
+
+func metadataEqual(existing, desired Artifact) bool {
+	if existing.Type != desired.Type ||
+		existing.Status != desired.Status ||
+		existing.RiskLevel != desired.RiskLevel ||
+		existing.Description != desired.Description {
+		return false
+	}
+	if !slices.Equal(existing.OntologyRefs, desired.OntologyRefs) {
+		return false
+	}
+	if !jsonEqual(existing.ParametersSchema, desired.ParametersSchema) {
+		return false
+	}
+	if !jsonEqual(existing.Content, desired.Content) {
+		return false
+	}
+	return jsonEqual(existing.Provenance, desired.Provenance)
+}
+
+func jsonEqual(a, b any) bool {
+	ja, err := json.Marshal(a)
+	if err != nil {
+		return false
+	}
+	jb, err := json.Marshal(b)
+	if err != nil {
+		return false
+	}
+	return bytes.Equal(ja, jb)
+}
+
+func (s *Store) updateMetadata(ctx context.Context, a Artifact) (Artifact, error) {
+	paramsJSON, contentJSON, provJSON, metricsJSON, err := marshalArtifact(a)
+	if err != nil {
+		return Artifact{}, err
+	}
+
+	row := s.db.QueryRowContext(ctx, `
+		UPDATE artifacts
+		SET type=$2, status=$3, risk_level=$4,
+		    description=$5, ontology_refs=$6, parameters_schema=$7, content=$8,
+		    provenance=$9, metrics=$10, updated_at=now()
+		WHERE id=$1
+		RETURNING version, content_hash, created_at, updated_at`,
+		a.ID, string(a.Type), string(a.Status), string(a.RiskLevel),
+		a.Description, pq.Array(a.OntologyRefs), paramsJSON,
+		contentJSON, provJSON, metricsJSON)
+	if err := row.Scan(&a.Version, &a.ContentHash, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		return Artifact{}, fmt.Errorf("update artifact metadata: %w", err)
+	}
+	return a, nil
 }
 
 func (s *Store) insert(ctx context.Context, a Artifact) (Artifact, error) {
@@ -192,6 +283,9 @@ func (s *Store) List(ctx context.Context, f ListFilter) ([]Artifact, error) {
 	if f.Name != "" {
 		add("name = $%d", f.Name)
 	}
+	if f.CatalogKind != "" {
+		add("content->>'catalog_kind' = $%d", f.CatalogKind)
+	}
 
 	query := `SELECT id, type, status, risk_level, version, content_hash, name, description,
 	                 ontology_refs, parameters_schema, content, provenance, metrics,
@@ -201,6 +295,10 @@ func (s *Store) List(ctx context.Context, f ListFilter) ([]Artifact, error) {
 		query += " WHERE " + strings.Join(conds, " AND ")
 	}
 	query += " ORDER BY updated_at DESC"
+	if f.Offset > 0 {
+		args = append(args, f.Offset)
+		query += fmt.Sprintf(" OFFSET $%d", len(args)) // #nosec G202 -- placeholder index only
+	}
 	if f.Limit > 0 {
 		args = append(args, f.Limit)
 		query += fmt.Sprintf(" LIMIT $%d", len(args)) // #nosec G202 -- placeholder index only
@@ -224,7 +322,18 @@ func (s *Store) List(ctx context.Context, f ListFilter) ([]Artifact, error) {
 }
 
 // UpdateStatus applies an ADR-008 transition; invalid transitions error.
-func (s *Store) UpdateStatus(ctx context.Context, id string, to Status) error {
+func (s *Store) UpdateStatus(ctx context.Context, id string, to Status, meta ...TransitionMeta) error {
+	var m TransitionMeta
+	if len(meta) > 0 {
+		m = meta[0]
+	}
+	if m.Actor == "" {
+		m.Actor = "system"
+	}
+	if m.Trigger == "" {
+		m.Trigger = "validation"
+	}
+
 	current, err := s.Get(ctx, id)
 	if err != nil {
 		return err
@@ -239,6 +348,7 @@ func (s *Store) UpdateStatus(ctx context.Context, id string, to Status) error {
 	// full lifecycle chain is auditable (TRS §4.2).
 	record, err := json.Marshal(PromotionRecord{
 		From: string(current.Status), To: string(to), At: time.Now().UTC(),
+		Actor: m.Actor, Reason: m.Reason, Trigger: m.Trigger,
 	})
 	if err != nil {
 		return fmt.Errorf("encode promotion record: %w", err)
@@ -251,6 +361,75 @@ func (s *Store) UpdateStatus(ctx context.Context, id string, to Status) error {
 		id, string(to), record)
 	if err != nil {
 		return fmt.Errorf("update status: %w", err)
+	}
+	if s.audit != nil {
+		_ = s.audit.Write(ctx, m.Actor, "status.transition", id, map[string]any{
+			"from": string(current.Status), "to": string(to),
+			"reason": m.Reason, "trigger": m.Trigger,
+		})
+	}
+	return nil
+}
+
+// AppendFormationPhase records an evolution phase on artifact provenance (ADR-018 lineage).
+func (s *Store) AppendFormationPhase(ctx context.Context, id, phase, reason string) error {
+	entry, err := json.Marshal(map[string]any{
+		"phase": phase, "reason": reason, "at": time.Now().UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `
+		UPDATE artifacts SET updated_at = now(),
+		       provenance = jsonb_set(
+		           jsonb_set(provenance, '{formation_lineage,phase}', to_jsonb($2::text)),
+		           '{formation_lineage,misfit_signals}',
+		           COALESCE(provenance->'formation_lineage'->'misfit_signals', '[]'::jsonb) || $3::jsonb)
+		WHERE id = $1::uuid`, id, phase, entry)
+	if err != nil {
+		return fmt.Errorf("append formation phase: %w", err)
+	}
+	return nil
+}
+
+// UpdateOntologyRefs replaces ontology_refs on an artifact (admin path).
+func (s *Store) UpdateOntologyRefs(ctx context.Context, id string, refs []string, meta TransitionMeta) error {
+	if meta.Actor == "" {
+		meta.Actor = "system"
+	}
+	if meta.Trigger == "" {
+		meta.Trigger = "admin"
+	}
+	if refs == nil {
+		refs = []string{}
+	}
+	res, err := s.db.ExecContext(ctx, `
+		UPDATE artifacts SET ontology_refs = $2, updated_at = now() WHERE id = $1`,
+		id, pq.Array(refs))
+	if err != nil {
+		return fmt.Errorf("update ontology refs: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	if s.audit != nil {
+		_ = s.audit.Write(ctx, meta.Actor, "ontology_refs.updated", id, map[string]any{
+			"refs": refs, "reason": meta.Reason, "trigger": meta.Trigger,
+		})
+	}
+	return nil
+}
+
+// DeleteHard removes an artifact row after archive (ADR-008 §6).
+func (s *Store) DeleteHard(ctx context.Context, id string) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM artifacts WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("delete artifact: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
 	}
 	return nil
 }
@@ -319,6 +498,25 @@ func (s *Store) RecordUsage(ctx context.Context, toolName string, success bool, 
 	return nil
 }
 
+// ListApprovedReflexTools returns names of approved atomic tools and evolved reflexes.
+func (s *Store) ListApprovedReflexTools(ctx context.Context) ([]string, error) {
+	seen := map[string]bool{}
+	var names []string
+	for _, typ := range []Type{TypeTool, TypeReflex} {
+		arts, err := s.List(ctx, ListFilter{Type: typ, Status: StatusApproved})
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range arts {
+			if !seen[a.Name] {
+				seen[a.Name] = true
+				names = append(names, a.Name)
+			}
+		}
+	}
+	return names, nil
+}
+
 // SearchResult couples an artifact with its similarity score.
 type SearchResult struct {
 	Artifact   Artifact
@@ -327,18 +525,24 @@ type SearchResult struct {
 
 // SearchByEmbedding returns the topK most similar artifacts by cosine
 // similarity, filtered by minimum similarity.
-func (s *Store) SearchByEmbedding(ctx context.Context, embedding []float32, topK int, minSimilarity float64) ([]SearchResult, error) {
-	rows, err := s.db.QueryContext(ctx, `
+func (s *Store) SearchByEmbedding(ctx context.Context, embedding []float32, topK int, minSimilarity float64, statusFilter Status) ([]SearchResult, error) {
+	query := `
 		SELECT a.id, a.type, a.status, a.risk_level, a.version, a.content_hash, a.name,
 		       a.description, a.ontology_refs, a.parameters_schema, a.content,
 		       a.provenance, a.metrics, a.created_at, a.updated_at,
 		       1 - (e.embedding <=> $1::vector) AS similarity
 		FROM artifact_embeddings e
 		JOIN artifacts a ON a.id = e.artifact_id
-		WHERE 1 - (e.embedding <=> $1::vector) >= $2
-		ORDER BY e.embedding <=> $1::vector
-		LIMIT $3`,
-		vectorLiteral(embedding), minSimilarity, topK)
+		WHERE 1 - (e.embedding <=> $1::vector) >= $2`
+	args := []any{vectorLiteral(embedding), minSimilarity}
+	if statusFilter != "" {
+		args = append(args, string(statusFilter))
+		query += fmt.Sprintf(" AND a.status = $%d", len(args)) // #nosec G202 -- placeholder index only
+	}
+	args = append(args, topK)
+	query += fmt.Sprintf(" ORDER BY e.embedding <=> $1::vector LIMIT $%d", len(args)) // #nosec G202
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("vector search: %w", err)
 	}

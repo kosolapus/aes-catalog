@@ -17,49 +17,16 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 
 {{/* Full image reference for a service. Context: dict "root" . "name" <svc> */}}
 {{- define "aes.image" -}}
+{{- if eq .name "admin" -}}
+{{ (.root.Values.admin.image | default (printf "%s/aes-admin:%s" .root.Values.image.registry .root.Values.image.tag)) }}
+{{- else if eq .name "migrate" -}}
+{{ .root.Values.image.registry }}/aes-migrate:{{ .root.Values.image.tag }}
+{{- else -}}
 {{ .root.Values.image.registry }}/aes-{{ .name }}:{{ .root.Values.image.tag }}
+{{- end -}}
 {{- end }}
 
-{{/* Common env for every AES service. Context: dict "root" . "name" <svc> "svc" <cfg> */}}
-{{- define "aes.commonEnv" -}}
-- name: AES_LOG_LEVEL
-  value: {{ .root.Values.config.logLevel | quote }}
-- name: AES_KAFKA_BROKERS
-  value: {{ .root.Values.config.kafkaBrokers | quote }}
-- name: AES_REDIS_ADDR
-  value: {{ .root.Values.config.redisAddr | quote }}
-- name: AES_MINIO_ENDPOINT
-  value: {{ .root.Values.config.minioEndpoint | quote }}
-{{- if .root.Values.config.otlpEndpoint }}
-- name: AES_{{ upper .name }}_OTLP_ENDPOINT
-  value: {{ .root.Values.config.otlpEndpoint | quote }}
-{{- end }}
-{{- if .svc.needsDB }}
-- name: AES_PG_DSN
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "aes.secretName" .root }}
-      key: pg-dsn
-{{- end }}
-- name: AES_MINIO_ACCESS_KEY
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "aes.secretName" .root }}
-      key: minio-access-key
-- name: AES_MINIO_SECRET_KEY
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "aes.secretName" .root }}
-      key: minio-secret-key
-{{- if eq .name "gateway" }}
-- name: AES_GATEWAY_API_KEYS
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "aes.secretName" .root }}
-      key: gateway-api-keys
-{{- end }}
-{{- range $k, $v := (.svc.env | default dict) }}
-- name: {{ $k }}
-  value: {{ $v | quote }}
-{{- end }}
+{{/* Enabled workload subcharts for cert-manager iteration */}}
+{{- define "aes.workloadServices" -}}
+ontology,repository,registry
 {{- end }}

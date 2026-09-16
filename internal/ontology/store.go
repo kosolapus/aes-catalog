@@ -55,8 +55,23 @@ func (s *Store) GetEntityType(ctx context.Context, id string) (EntityType, error
 	return scanEntityType(row)
 }
 
+// GetEntityTypeByName fetches an entity type by unique name.
+func (s *Store) GetEntityTypeByName(ctx context.Context, name string) (EntityType, error) {
+	row := s.db.QueryRowContext(ctx, `
+		SELECT id, name, kind, schema, version, created_at, updated_at
+		FROM entity_types WHERE name = $1`, name)
+	return scanEntityType(row)
+}
+
 // ListEntityTypes returns entity types, optionally filtered by kind.
 func (s *Store) ListEntityTypes(ctx context.Context, kind Kind) ([]EntityType, error) {
+	list, _, err := s.ListEntityTypesPage(ctx, kind, 0, 0)
+	return list, err
+}
+
+// ListEntityTypesPage returns a page of entity types ordered by name.
+// limit 0 means no limit (all rows from offset).
+func (s *Store) ListEntityTypesPage(ctx context.Context, kind Kind, offset, limit int) ([]EntityType, string, error) {
 	query := `SELECT id, name, kind, schema, version, created_at, updated_at
 	          FROM entity_types`
 	args := []any{}
@@ -65,10 +80,19 @@ func (s *Store) ListEntityTypes(ctx context.Context, kind Kind) ([]EntityType, e
 		args = append(args, string(kind))
 	}
 	query += ` ORDER BY name`
+	if offset > 0 {
+		args = append(args, offset)
+		query += fmt.Sprintf(" OFFSET $%d", len(args))
+	}
+	fetchLimit := limit
+	if limit > 0 {
+		args = append(args, fetchLimit+1)
+		query += fmt.Sprintf(" LIMIT $%d", len(args)) // #nosec G202 -- placeholder index only
+	}
 
 	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("list entity types: %w", err)
+		return nil, "", fmt.Errorf("list entity types: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -76,11 +100,20 @@ func (s *Store) ListEntityTypes(ctx context.Context, kind Kind) ([]EntityType, e
 	for rows.Next() {
 		et, err := scanEntityType(rows)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		out = append(out, et)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, "", err
+	}
+
+	var nextToken string
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+		nextToken = encodePageToken(offset+limit, limit)
+	}
+	return out, nextToken, nil
 }
 
 // UpdateEntityTypeSchema replaces the schema and bumps updated_at.
@@ -138,10 +171,27 @@ func (s *Store) CreateRelation(ctx context.Context, r Relation) (Relation, error
 // ListRelationsByEntity returns all relations where the entity is either
 // endpoint.
 func (s *Store) ListRelationsByEntity(ctx context.Context, entityID string) ([]Relation, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	return s.listRelations(ctx, `
 		SELECT id, from_entity_id, to_entity_id, relation_type
 		FROM entity_relations
 		WHERE from_entity_id = $1 OR to_entity_id = $1`, entityID)
+}
+
+// ListOutgoingRelations returns relations from entityID, optionally filtered by type.
+func (s *Store) ListOutgoingRelations(ctx context.Context, entityID string, relType RelationType) ([]Relation, error) {
+	if relType == "" {
+		return s.listRelations(ctx, `
+			SELECT id, from_entity_id, to_entity_id, relation_type
+			FROM entity_relations WHERE from_entity_id = $1`, entityID)
+	}
+	return s.listRelations(ctx, `
+		SELECT id, from_entity_id, to_entity_id, relation_type
+		FROM entity_relations
+		WHERE from_entity_id = $1 AND relation_type = $2`, entityID, string(relType))
+}
+
+func (s *Store) listRelations(ctx context.Context, query string, args ...any) ([]Relation, error) {
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list relations: %w", err)
 	}
@@ -158,6 +208,13 @@ func (s *Store) ListRelationsByEntity(ctx context.Context, entityID string) ([]R
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// ListAllRelations returns every relation edge in the ontology graph.
+func (s *Store) ListAllRelations(ctx context.Context) ([]Relation, error) {
+	return s.listRelations(ctx, `
+		SELECT id, from_entity_id, to_entity_id, relation_type
+		FROM entity_relations`)
 }
 
 // DeleteRelation removes a relation by id.

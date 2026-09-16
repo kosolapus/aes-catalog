@@ -19,24 +19,34 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RepositoryService_GetArtifact_FullMethodName       = "/repository.v1.RepositoryService/GetArtifact"
-	RepositoryService_ListArtifacts_FullMethodName     = "/repository.v1.RepositoryService/ListArtifacts"
-	RepositoryService_SearchByEmbedding_FullMethodName = "/repository.v1.RepositoryService/SearchByEmbedding"
-	RepositoryService_GetVersionHistory_FullMethodName = "/repository.v1.RepositoryService/GetVersionHistory"
+	RepositoryService_GetArtifact_FullMethodName                = "/repository.v1.RepositoryService/GetArtifact"
+	RepositoryService_ListArtifacts_FullMethodName              = "/repository.v1.RepositoryService/ListArtifacts"
+	RepositoryService_SearchByEmbedding_FullMethodName          = "/repository.v1.RepositoryService/SearchByEmbedding"
+	RepositoryService_GetVersionHistory_FullMethodName          = "/repository.v1.RepositoryService/GetVersionHistory"
+	RepositoryService_GetArtifactProvenance_FullMethodName      = "/repository.v1.RepositoryService/GetArtifactProvenance"
+	RepositoryService_ReindexEmbeddings_FullMethodName          = "/repository.v1.RepositoryService/ReindexEmbeddings"
+	RepositoryService_UpsertArtifact_FullMethodName             = "/repository.v1.RepositoryService/UpsertArtifact"
+	RepositoryService_TransitionArtifactStatus_FullMethodName   = "/repository.v1.RepositoryService/TransitionArtifactStatus"
+	RepositoryService_UpdateArtifactOntologyRefs_FullMethodName = "/repository.v1.RepositoryService/UpdateArtifactOntologyRefs"
 )
 
 // RepositoryServiceClient is the client API for RepositoryService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// RepositoryService provides read access to stored artifacts.
-// Writes happen exclusively through Kafka events.
-// Read-only REST API per TRS §4.2 is generated via grpc-gateway.
+// RepositoryService is the artifact read and write API. Admin and agent
+// mutations call the write RPCs directly; no event bus is required.
+// REST API is generated via grpc-gateway.
 type RepositoryServiceClient interface {
 	GetArtifact(ctx context.Context, in *GetArtifactRequest, opts ...grpc.CallOption) (*GetArtifactResponse, error)
 	ListArtifacts(ctx context.Context, in *ListArtifactsRequest, opts ...grpc.CallOption) (*ListArtifactsResponse, error)
 	SearchByEmbedding(ctx context.Context, in *SearchByEmbeddingRequest, opts ...grpc.CallOption) (*SearchByEmbeddingResponse, error)
 	GetVersionHistory(ctx context.Context, in *GetVersionHistoryRequest, opts ...grpc.CallOption) (*GetVersionHistoryResponse, error)
+	GetArtifactProvenance(ctx context.Context, in *GetArtifactProvenanceRequest, opts ...grpc.CallOption) (*GetArtifactProvenanceResponse, error)
+	ReindexEmbeddings(ctx context.Context, in *ReindexEmbeddingsRequest, opts ...grpc.CallOption) (*ReindexEmbeddingsResponse, error)
+	UpsertArtifact(ctx context.Context, in *UpsertArtifactRequest, opts ...grpc.CallOption) (*UpsertArtifactResponse, error)
+	TransitionArtifactStatus(ctx context.Context, in *TransitionArtifactStatusRequest, opts ...grpc.CallOption) (*TransitionArtifactStatusResponse, error)
+	UpdateArtifactOntologyRefs(ctx context.Context, in *UpdateArtifactOntologyRefsRequest, opts ...grpc.CallOption) (*UpdateArtifactOntologyRefsResponse, error)
 }
 
 type repositoryServiceClient struct {
@@ -87,18 +97,73 @@ func (c *repositoryServiceClient) GetVersionHistory(ctx context.Context, in *Get
 	return out, nil
 }
 
+func (c *repositoryServiceClient) GetArtifactProvenance(ctx context.Context, in *GetArtifactProvenanceRequest, opts ...grpc.CallOption) (*GetArtifactProvenanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetArtifactProvenanceResponse)
+	err := c.cc.Invoke(ctx, RepositoryService_GetArtifactProvenance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *repositoryServiceClient) ReindexEmbeddings(ctx context.Context, in *ReindexEmbeddingsRequest, opts ...grpc.CallOption) (*ReindexEmbeddingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReindexEmbeddingsResponse)
+	err := c.cc.Invoke(ctx, RepositoryService_ReindexEmbeddings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *repositoryServiceClient) UpsertArtifact(ctx context.Context, in *UpsertArtifactRequest, opts ...grpc.CallOption) (*UpsertArtifactResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpsertArtifactResponse)
+	err := c.cc.Invoke(ctx, RepositoryService_UpsertArtifact_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *repositoryServiceClient) TransitionArtifactStatus(ctx context.Context, in *TransitionArtifactStatusRequest, opts ...grpc.CallOption) (*TransitionArtifactStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TransitionArtifactStatusResponse)
+	err := c.cc.Invoke(ctx, RepositoryService_TransitionArtifactStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *repositoryServiceClient) UpdateArtifactOntologyRefs(ctx context.Context, in *UpdateArtifactOntologyRefsRequest, opts ...grpc.CallOption) (*UpdateArtifactOntologyRefsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateArtifactOntologyRefsResponse)
+	err := c.cc.Invoke(ctx, RepositoryService_UpdateArtifactOntologyRefs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RepositoryServiceServer is the server API for RepositoryService service.
 // All implementations must embed UnimplementedRepositoryServiceServer
 // for forward compatibility.
 //
-// RepositoryService provides read access to stored artifacts.
-// Writes happen exclusively through Kafka events.
-// Read-only REST API per TRS §4.2 is generated via grpc-gateway.
+// RepositoryService is the artifact read and write API. Admin and agent
+// mutations call the write RPCs directly; no event bus is required.
+// REST API is generated via grpc-gateway.
 type RepositoryServiceServer interface {
 	GetArtifact(context.Context, *GetArtifactRequest) (*GetArtifactResponse, error)
 	ListArtifacts(context.Context, *ListArtifactsRequest) (*ListArtifactsResponse, error)
 	SearchByEmbedding(context.Context, *SearchByEmbeddingRequest) (*SearchByEmbeddingResponse, error)
 	GetVersionHistory(context.Context, *GetVersionHistoryRequest) (*GetVersionHistoryResponse, error)
+	GetArtifactProvenance(context.Context, *GetArtifactProvenanceRequest) (*GetArtifactProvenanceResponse, error)
+	ReindexEmbeddings(context.Context, *ReindexEmbeddingsRequest) (*ReindexEmbeddingsResponse, error)
+	UpsertArtifact(context.Context, *UpsertArtifactRequest) (*UpsertArtifactResponse, error)
+	TransitionArtifactStatus(context.Context, *TransitionArtifactStatusRequest) (*TransitionArtifactStatusResponse, error)
+	UpdateArtifactOntologyRefs(context.Context, *UpdateArtifactOntologyRefsRequest) (*UpdateArtifactOntologyRefsResponse, error)
 	mustEmbedUnimplementedRepositoryServiceServer()
 }
 
@@ -120,6 +185,21 @@ func (UnimplementedRepositoryServiceServer) SearchByEmbedding(context.Context, *
 }
 func (UnimplementedRepositoryServiceServer) GetVersionHistory(context.Context, *GetVersionHistoryRequest) (*GetVersionHistoryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetVersionHistory not implemented")
+}
+func (UnimplementedRepositoryServiceServer) GetArtifactProvenance(context.Context, *GetArtifactProvenanceRequest) (*GetArtifactProvenanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetArtifactProvenance not implemented")
+}
+func (UnimplementedRepositoryServiceServer) ReindexEmbeddings(context.Context, *ReindexEmbeddingsRequest) (*ReindexEmbeddingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReindexEmbeddings not implemented")
+}
+func (UnimplementedRepositoryServiceServer) UpsertArtifact(context.Context, *UpsertArtifactRequest) (*UpsertArtifactResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpsertArtifact not implemented")
+}
+func (UnimplementedRepositoryServiceServer) TransitionArtifactStatus(context.Context, *TransitionArtifactStatusRequest) (*TransitionArtifactStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TransitionArtifactStatus not implemented")
+}
+func (UnimplementedRepositoryServiceServer) UpdateArtifactOntologyRefs(context.Context, *UpdateArtifactOntologyRefsRequest) (*UpdateArtifactOntologyRefsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateArtifactOntologyRefs not implemented")
 }
 func (UnimplementedRepositoryServiceServer) mustEmbedUnimplementedRepositoryServiceServer() {}
 func (UnimplementedRepositoryServiceServer) testEmbeddedByValue()                           {}
@@ -214,6 +294,96 @@ func _RepositoryService_GetVersionHistory_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RepositoryService_GetArtifactProvenance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetArtifactProvenanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RepositoryServiceServer).GetArtifactProvenance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RepositoryService_GetArtifactProvenance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RepositoryServiceServer).GetArtifactProvenance(ctx, req.(*GetArtifactProvenanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RepositoryService_ReindexEmbeddings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReindexEmbeddingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RepositoryServiceServer).ReindexEmbeddings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RepositoryService_ReindexEmbeddings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RepositoryServiceServer).ReindexEmbeddings(ctx, req.(*ReindexEmbeddingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RepositoryService_UpsertArtifact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpsertArtifactRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RepositoryServiceServer).UpsertArtifact(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RepositoryService_UpsertArtifact_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RepositoryServiceServer).UpsertArtifact(ctx, req.(*UpsertArtifactRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RepositoryService_TransitionArtifactStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TransitionArtifactStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RepositoryServiceServer).TransitionArtifactStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RepositoryService_TransitionArtifactStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RepositoryServiceServer).TransitionArtifactStatus(ctx, req.(*TransitionArtifactStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RepositoryService_UpdateArtifactOntologyRefs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateArtifactOntologyRefsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RepositoryServiceServer).UpdateArtifactOntologyRefs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RepositoryService_UpdateArtifactOntologyRefs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RepositoryServiceServer).UpdateArtifactOntologyRefs(ctx, req.(*UpdateArtifactOntologyRefsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RepositoryService_ServiceDesc is the grpc.ServiceDesc for RepositoryService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -236,6 +406,26 @@ var RepositoryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetVersionHistory",
 			Handler:    _RepositoryService_GetVersionHistory_Handler,
+		},
+		{
+			MethodName: "GetArtifactProvenance",
+			Handler:    _RepositoryService_GetArtifactProvenance_Handler,
+		},
+		{
+			MethodName: "ReindexEmbeddings",
+			Handler:    _RepositoryService_ReindexEmbeddings_Handler,
+		},
+		{
+			MethodName: "UpsertArtifact",
+			Handler:    _RepositoryService_UpsertArtifact_Handler,
+		},
+		{
+			MethodName: "TransitionArtifactStatus",
+			Handler:    _RepositoryService_TransitionArtifactStatus_Handler,
+		},
+		{
+			MethodName: "UpdateArtifactOntologyRefs",
+			Handler:    _RepositoryService_UpdateArtifactOntologyRefs_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

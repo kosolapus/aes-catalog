@@ -1,17 +1,51 @@
-# Staging overlay: external infra endpoints, moderate scaling, info logging.
+# Staging overlay: external Postgres, moderate scaling, info logging.
+global:
+  config:
+    logLevel: info
+    otlpEndpoint: otel-collector.staging.svc:4318
+  tls:
+    enabled: true
+    mountPath: /etc/aes/tls
+  image:
+    tag: latest
+  secrets:
+    existingSecret: aes-staging-secrets
+
 config:
   logLevel: info
-  kafkaBrokers: kafka.staging.svc:9092
-  redisAddr: redis.staging.svc:6379
-  minioEndpoint: minio.staging.svc:9000
   otlpEndpoint: otel-collector.staging.svc:4318
+
+auth:
+  oidc:
+    issuer: https://keycloak.staging.aes.local/realms/aes
+    audience: aes-platform
 
 infra:
   enabled: false
 
+tls:
+  enabled: true
+  mountPath: /etc/aes/tls
+
+secrets:
+  existingSecret: aes-staging-secrets
+
 image:
   tag: latest
 
-secrets:
-  # Secret provisioned by CI / External Secrets in the staging namespace.
-  existingSecret: aes-staging-secrets
+ontology:
+  replicas: 1
+  hpa: { enabled: false }
+
+repository:
+  replicas: 2
+  hpa: { enabled: false }
+
+registry:
+  enabled: true
+  replicas: 1
+  hpa: { enabled: false }
+
+admin:
+  enabled: true
+  replicas: 1

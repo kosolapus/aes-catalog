@@ -1,115 +1,117 @@
-# Default values for aes-platform (staging-like). See values-dev.yaml,
-# values-staging.yaml and values-prod.yaml for environment overlays.
+# Default values for aes-platform slim catalog (ontology, repository, registry, admin).
+
+global:
+  image:
+    registry: ghcr.io/aes-platform
+    tag: latest
+    pullPolicy: IfNotPresent
+  serviceAccount:
+    create: true
+    name: ""
+  config:
+    logLevel: info
+    otlpEndpoint: ""
+  secrets:
+    existingSecret: ""
+    pgDsn: postgres://aes:aes@aes-postgres:5432/aes?sslmode=disable
+  tls:
+    enabled: false
+    mountPath: /etc/aes/tls
 
 image:
   registry: ghcr.io/aes-platform
-  # Per-service image name is aes-<service>; overridable per service below.
   tag: latest
   pullPolicy: IfNotPresent
-
 serviceAccount:
   create: true
   name: ""
-
-# Platform-wide configuration mapped to AES_* env vars (ADR-002).
 config:
   logLevel: info
-  kafkaBrokers: aes-kafka:9092
-  redisAddr: aes-redis:6379
-  minioEndpoint: aes-minio:9000
   otlpEndpoint: ""
-
-# Secret material. In prod set existingSecret (e.g. via External Secrets
-# Operator) and leave the inline values empty; inline values are for
-# dev/demo only and land in a chart-managed Secret.
 secrets:
   existingSecret: ""
   pgDsn: postgres://aes:aes@aes-postgres:5432/aes?sslmode=disable
-  minioAccessKey: aesminio
-  minioSecretKey: aesminio123
-  # Comma-separated key:role pairs consumed by the gateway auth middleware.
-  gatewayApiKeys: "demo-key:agent"
+tls:
+  enabled: false
+  mountPath: /etc/aes/tls
 
-# Database migration job (pre-install/pre-upgrade hook).
 migrate:
   enabled: true
 
-# Dev-only in-cluster infrastructure (single-node Kafka KRaft, pgvector
-# PostgreSQL, Redis, MinIO). Disable in staging/prod and point config/secrets
-# at managed services or operator-provisioned clusters (Strimzi, CNPG).
+networkPolicy:
+  enabled: true
+
+rbac:
+  validationSandbox:
+    enabled: false
+
+ingress:
+  enabled: false
+  className: nginx
+  host: admin.local
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: aes-admin-tls
+
+externalSecrets:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aes-vault
+    kind: ClusterSecretStore
+  targetSecret: ""
+  remoteKeys:
+    pg: aes/prod/database
+    oidc: aes/prod/oidc
+
 infra:
   enabled: false
-  kafkaImage: apache/kafka:3.8.0
   postgresImage: pgvector/pgvector:pg16
-  redisImage: redis:7-alpine
-  minioImage: minio/minio:RELEASE.2024-08-17T01-24-54Z
   storage:
     postgresSize: 5Gi
-    minioSize: 5Gi
 
-defaults: &svc-defaults
+ontology:
+  enabled: true
   replicas: 1
+  grpc: true
+  needsDB: true
   resources:
     requests: { cpu: 100m, memory: 128Mi }
     limits: { cpu: 500m, memory: 512Mi }
+  hpa: { enabled: false }
 
-services:
-  ontology:
-    enabled: true
-    replicas: 1
-    grpc: true
-    needsDB: true
-    resources:
-      requests: { cpu: 100m, memory: 128Mi }
-      limits: { cpu: 500m, memory: 512Mi }
-    hpa: { enabled: false }
-  repository:
-    enabled: true
-    replicas: 1
-    grpc: true
-    needsDB: true
-    resources:
-      requests: { cpu: 100m, memory: 256Mi }
-      limits: { cpu: "1", memory: 1Gi }
-    hpa: { enabled: false }
-  gateway:
-    enabled: true
-    replicas: 2
-    grpc: false
-    mcp: true
-    needsDB: false
-    resources:
-      requests: { cpu: 200m, memory: 256Mi }
-      limits: { cpu: "1", memory: 1Gi }
-    hpa: { enabled: true, minReplicas: 2, maxReplicas: 10, targetCPU: 70 }
-    env:
-      AES_GATEWAY_REPOSITORY_ADDR: aes-platform-repository:9090
-      AES_GATEWAY_PROJECTION_ADDR: aes-platform-projection:9090
-  projection:
-    enabled: true
-    replicas: 1
-    grpc: true
-    needsDB: true
-    resources:
-      requests: { cpu: 200m, memory: 256Mi }
-      limits: { cpu: "1", memory: 1Gi }
-    hpa: { enabled: true, minReplicas: 1, maxReplicas: 5, targetCPU: 70 }
-  interceptor:
-    enabled: true
-    replicas: 1
-    grpc: false
-    needsDB: true
-    resources:
-      requests: { cpu: 200m, memory: 256Mi }
-      limits: { cpu: "1", memory: 1Gi }
-    # CPU-based as a stand-in; Kafka-lag HPA needs KEDA/custom metrics.
-    hpa: { enabled: true, minReplicas: 1, maxReplicas: 5, targetCPU: 70 }
-  validation:
-    enabled: true
-    replicas: 1
-    grpc: true
-    needsDB: true
-    resources:
-      requests: { cpu: 100m, memory: 128Mi }
-      limits: { cpu: 500m, memory: 512Mi }
-    hpa: { enabled: false }
+repository:
+  enabled: true
+  replicas: 1
+  grpc: true
+  needsDB: true
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  hpa: { enabled: false }
+
+registry:
+  enabled: true
+  replicas: 1
+  grpc: true
+  needsDB: true
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  hpa: { enabled: false }
+
+admin:
+  enabled: true
+  replicas: 1
+  grpc: false
+  needsDB: false
+  httpPort: 3000
+  image: ghcr.io/aes-platform/aes-admin:latest
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  env:
+    NUXT_AES_ONTOLOGY_URL: http://aes-platform-ontology:8081
+    NUXT_AES_REPOSITORY_URL: http://aes-platform-repository:8081
+    NUXT_AES_REGISTRY_URL: http://aes-platform-registry:8081

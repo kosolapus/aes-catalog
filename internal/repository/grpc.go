@@ -3,6 +3,8 @@ package repository
 import (
 	"context"
 	"errors"
+	"math"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -13,25 +15,42 @@ import (
 	repositoryv1 "github.com/aes-platform/aes/gen/repository/v1"
 )
 
-// GRPCServer implements repositoryv1.RepositoryServiceServer (read-only).
+// GRPCServer implements repositoryv1.RepositoryServiceServer.
 type GRPCServer struct {
 	repositoryv1.UnimplementedRepositoryServiceServer
-	store *Store
+	store    *Store
+	embedder func(ctx context.Context, text string) ([]float32, error)
 }
 
-// NewGRPCServer wires the read API to a store.
+// NewGRPCServer wires the read/write API to a store.
 func NewGRPCServer(store *Store) *GRPCServer {
 	return &GRPCServer{store: store}
 }
 
+// WithEmbedder enables ReindexEmbeddings RPC.
+func (s *GRPCServer) WithEmbedder(embed func(ctx context.Context, text string) ([]float32, error)) *GRPCServer {
+	s.embedder = embed
+	return s
+}
+
 func typeToProto(t Type) eventsv1.ArtifactType {
 	switch t {
+	case TypeTool:
+		return eventsv1.ArtifactType_ARTIFACT_TYPE_TOOL
 	case TypeSkill:
 		return eventsv1.ArtifactType_ARTIFACT_TYPE_SKILL
 	case TypeRoutine:
 		return eventsv1.ArtifactType_ARTIFACT_TYPE_ROUTINE
 	case TypeReflex:
 		return eventsv1.ArtifactType_ARTIFACT_TYPE_REFLEX
+	case TypeRule:
+		return eventsv1.ArtifactType_ARTIFACT_TYPE_RULE
+	case TypePrompt:
+		return eventsv1.ArtifactType_ARTIFACT_TYPE_PROMPT
+	case TypePackage:
+		return eventsv1.ArtifactType_ARTIFACT_TYPE_PACKAGE
+	case TypeOpenSpecChange:
+		return eventsv1.ArtifactType_ARTIFACT_TYPE_OPENSPEC_CHANGE
 	default:
 		return eventsv1.ArtifactType_ARTIFACT_TYPE_UNSPECIFIED
 	}
@@ -51,6 +70,10 @@ func statusToProto(s Status) eventsv1.ArtifactStatus {
 		return eventsv1.ArtifactStatus_ARTIFACT_STATUS_DEPRECATED
 	case StatusRejected:
 		return eventsv1.ArtifactStatus_ARTIFACT_STATUS_REJECTED
+	case StatusInReview:
+		return eventsv1.ArtifactStatus_ARTIFACT_STATUS_IN_REVIEW
+	case StatusArchived:
+		return eventsv1.ArtifactStatus_ARTIFACT_STATUS_ARCHIVED
 	default:
 		return eventsv1.ArtifactStatus_ARTIFACT_STATUS_UNSPECIFIED
 	}
@@ -80,6 +103,9 @@ func provenanceToProto(p Provenance) *eventsv1.Provenance {
 			FromStatus: r.From,
 			ToStatus:   r.To,
 			At:         timestamppb.New(r.At),
+			Actor:      r.Actor,
+			Reason:     r.Reason,
+			Trigger:    r.Trigger,
 		})
 	}
 	return out
@@ -90,7 +116,20 @@ func artifactToProto(a Artifact) (*repositoryv1.Artifact, error) {
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "encode parameters: %v", err)
 	}
-	content, err := structpb.NewStruct(orEmpty(a.Content))
+	contentMap := orEmpty(a.Content)
+	if a.Provenance.FormationLineage != nil {
+		if contentMap == nil {
+			contentMap = map[string]any{}
+		} else {
+			cloned := make(map[string]any, len(contentMap)+1)
+			for k, v := range contentMap {
+				cloned[k] = v
+			}
+			contentMap = cloned
+		}
+		contentMap["formation_lineage"] = a.Provenance.FormationLineage
+	}
+	content, err := structpb.NewStruct(contentMap)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "encode content: %v", err)
 	}
@@ -143,28 +182,39 @@ func (s *GRPCServer) GetArtifact(ctx context.Context, req *repositoryv1.GetArtif
 
 // ListArtifacts implements the RPC.
 func (s *GRPCServer) ListArtifacts(ctx context.Context, req *repositoryv1.ListArtifactsRequest) (*repositoryv1.ListArtifactsResponse, error) {
-	f := ListFilter{OntologyRef: req.GetOntologyRef(), Name: req.GetName()}
+	f := ListFilter{
+		OntologyRef: req.GetOntologyRef(),
+		Name:        req.GetName(),
+		CatalogKind: req.GetCatalogKind(),
+	}
 	if st := statusFromProto(req.GetStatus()); st != "" {
 		f.Status = st
 	}
-	switch req.GetType() {
-	case eventsv1.ArtifactType_ARTIFACT_TYPE_SKILL:
-		f.Type = TypeSkill
-	case eventsv1.ArtifactType_ARTIFACT_TYPE_ROUTINE:
-		f.Type = TypeRoutine
-	case eventsv1.ArtifactType_ARTIFACT_TYPE_REFLEX:
-		f.Type = TypeReflex
+	if t := typeFromProto(req.GetType()); t != "" {
+		f.Type = t
 	}
-	if req.GetPageSize() > 0 {
-		f.Limit = int(req.GetPageSize())
+
+	limit := pageLimit(req.GetPageSize())
+	offset, tokenLimit, err := decodePageToken(req.GetPageToken())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
+	if tokenLimit > 0 && req.GetPageSize() <= 0 {
+		limit = tokenLimit
+	}
+	f.Limit = limit + 1 // fetch one extra to detect a next page
+	f.Offset = offset
 
 	list, err := s.store.List(ctx, f)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	resp := &repositoryv1.ListArtifactsResponse{}
-	for _, a := range list {
+	for i, a := range list {
+		if i >= limit {
+			resp.NextPageToken = encodePageToken(offset+limit, limit)
+			break
+		}
 		pb, err := artifactToProto(a)
 		if err != nil {
 			return nil, err
@@ -180,7 +230,7 @@ func (s *GRPCServer) SearchByEmbedding(ctx context.Context, req *repositoryv1.Se
 	if topK <= 0 {
 		topK = 10
 	}
-	results, err := s.store.SearchByEmbedding(ctx, req.GetEmbedding(), topK, req.GetMinSimilarity())
+	results, err := s.store.SearchByEmbedding(ctx, req.GetEmbedding(), topK, req.GetMinSimilarity(), statusFromProto(req.GetStatusFilter()))
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -216,4 +266,238 @@ func (s *GRPCServer) GetVersionHistory(ctx context.Context, req *repositoryv1.Ge
 		resp.Versions = append(resp.Versions, pb)
 	}
 	return resp, nil
+}
+
+// GetArtifactProvenance implements the RPC.
+func (s *GRPCServer) GetArtifactProvenance(ctx context.Context, req *repositoryv1.GetArtifactProvenanceRequest) (*repositoryv1.GetArtifactProvenanceResponse, error) {
+	view, err := s.store.GetProvenance(ctx, req.GetId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	resp := &repositoryv1.GetArtifactProvenanceResponse{
+		ArtifactId: view.ArtifactID,
+		CreatedBy:  view.CreatedBy,
+	}
+	for _, p := range view.Parents {
+		resp.Parents = append(resp.Parents, &repositoryv1.ResolvedParentArtifact{
+			Id:      p.ID,
+			Name:    p.Name,
+			Type:    string(p.Type),
+			Status:  string(p.Status),
+			Version: p.Version,
+		})
+	}
+	for _, sess := range view.SourceSessions {
+		item := &repositoryv1.ResolvedSourceSession{
+			SessionId: sess.SessionID,
+			AgentId:   sess.AgentID,
+		}
+		if !sess.StartedAt.IsZero() {
+			item.StartedAt = timestamppb.New(sess.StartedAt)
+		}
+		resp.SourceSessions = append(resp.SourceSessions, item)
+	}
+	for _, rec := range view.PromotionChain {
+		resp.PromotionChain = append(resp.PromotionChain, &eventsv1.PromotionRecord{
+			FromStatus: rec.From,
+			ToStatus:   rec.To,
+			At:         timestamppb.New(rec.At),
+			Actor:      rec.Actor,
+			Reason:     rec.Reason,
+			Trigger:    rec.Trigger,
+		})
+	}
+	return resp, nil
+}
+
+// ReindexEmbeddings implements the RPC.
+func (s *GRPCServer) ReindexEmbeddings(ctx context.Context, req *repositoryv1.ReindexEmbeddingsRequest) (*repositoryv1.ReindexEmbeddingsResponse, error) {
+	if s.embedder == nil {
+		return nil, status.Error(codes.FailedPrecondition, "embedder not configured")
+	}
+	n, err := s.store.ReindexEmbeddings(ctx, s.embedder, int(req.GetBatchSize()))
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if n > math.MaxInt32 {
+		n = math.MaxInt32
+	}
+	return &repositoryv1.ReindexEmbeddingsResponse{Reindexed: int32(n)}, nil
+}
+
+// parseStatus resolves a lowercase lifecycle status name.
+func parseStatus(s string) (Status, bool) {
+	st := Status(strings.ToLower(strings.TrimSpace(s)))
+	return st, st.Valid()
+}
+
+// mapWriteErr keeps domain rejections (invalid transition, failed validation)
+// out of the Internal bucket so the Admin UI can surface them.
+func mapWriteErr(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, ErrNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case strings.Contains(err.Error(), "invalid status transition"):
+		return status.Error(codes.FailedPrecondition, err.Error())
+	default:
+		return status.Error(codes.Internal, err.Error())
+	}
+}
+
+func typeFromProto(t eventsv1.ArtifactType) Type {
+	switch t {
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_TOOL:
+		return TypeTool
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_SKILL:
+		return TypeSkill
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_ROUTINE:
+		return TypeRoutine
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_REFLEX:
+		return TypeReflex
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_RULE:
+		return TypeRule
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_PROMPT:
+		return TypePrompt
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_PACKAGE:
+		return TypePackage
+	case eventsv1.ArtifactType_ARTIFACT_TYPE_OPENSPEC_CHANGE:
+		return TypeOpenSpecChange
+	default:
+		return ""
+	}
+}
+
+func riskFromProto(r eventsv1.RiskLevel) RiskLevel {
+	switch r {
+	case eventsv1.RiskLevel_RISK_LEVEL_MEDIUM:
+		return RiskMedium
+	case eventsv1.RiskLevel_RISK_LEVEL_HIGH:
+		return RiskHigh
+	case eventsv1.RiskLevel_RISK_LEVEL_LOW:
+		return RiskLow
+	default:
+		return RiskLow
+	}
+}
+
+func statusFromProto(s eventsv1.ArtifactStatus) Status {
+	switch s {
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_DRAFT:
+		return StatusDraft
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_EXPERIMENTAL:
+		return StatusExperimental
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_VERIFIED:
+		return StatusVerified
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_APPROVED:
+		return StatusApproved
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_DEPRECATED:
+		return StatusDeprecated
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_REJECTED:
+		return StatusRejected
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_IN_REVIEW:
+		return StatusInReview
+	case eventsv1.ArtifactStatus_ARTIFACT_STATUS_ARCHIVED:
+		return StatusArchived
+	default:
+		return ""
+	}
+}
+
+// UpsertArtifact implements the write RPC: the repository is the write API,
+// admin and agent mutations do not go through an event bus.
+func (s *GRPCServer) UpsertArtifact(ctx context.Context, req *repositoryv1.UpsertArtifactRequest) (*repositoryv1.UpsertArtifactResponse, error) {
+	pbIn := req.GetArtifact()
+	if pbIn == nil {
+		return nil, status.Error(codes.InvalidArgument, "artifact is required")
+	}
+	if pbIn.GetName() == "" {
+		return nil, status.Error(codes.InvalidArgument, "name is required")
+	}
+	a := Artifact{
+		ID:           pbIn.GetId(),
+		Name:         pbIn.GetName(),
+		Type:         typeFromProto(pbIn.GetType()),
+		Status:       statusFromProto(pbIn.GetStatus()),
+		RiskLevel:    riskFromProto(pbIn.GetRiskLevel()),
+		Version:      pbIn.GetVersion(),
+		Description:  pbIn.GetDescription(),
+		OntologyRefs: pbIn.GetOntologyRefs(),
+	}
+	if a.Status == "" {
+		a.Status = StatusDraft
+	}
+	if pbIn.GetParametersSchema() != nil {
+		a.ParametersSchema = pbIn.GetParametersSchema().AsMap()
+	}
+	if pbIn.GetContent() != nil {
+		a.Content = pbIn.GetContent().AsMap()
+	}
+	if pbIn.GetProvenance() != nil {
+		a.Provenance.CreatedBy = pbIn.GetProvenance().GetCreatedBy()
+	}
+	if a.Provenance.CreatedBy == "" {
+		a.Provenance.CreatedBy = "admin"
+	}
+	if err := a.Validate(); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	opts := UpsertOptions{RefreshMetadata: req.GetRefreshMetadata()}
+	saved, err := s.store.Upsert(ctx, a, opts)
+	if err != nil {
+		return nil, mapWriteErr(err)
+	}
+	pb, err := artifactToProto(saved)
+	if err != nil {
+		return nil, err
+	}
+	return &repositoryv1.UpsertArtifactResponse{Artifact: pb}, nil
+}
+
+// TransitionArtifactStatus implements the admin lifecycle RPC.
+func (s *GRPCServer) TransitionArtifactStatus(ctx context.Context, req *repositoryv1.TransitionArtifactStatusRequest) (*repositoryv1.TransitionArtifactStatusResponse, error) {
+	if req.GetArtifactId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "artifact_id is required")
+	}
+	raw := req.GetTargetStatus()
+	if raw == "" {
+		raw = req.GetToStatus()
+	}
+	to, ok := parseStatus(raw)
+	if !ok {
+		return nil, status.Error(codes.InvalidArgument, "invalid target_status")
+	}
+	actor := req.GetActor()
+	if actor == "" {
+		actor = "admin"
+	}
+	if err := s.store.UpdateStatus(ctx, req.GetArtifactId(), to, TransitionMeta{
+		Actor:   actor,
+		Reason:  req.GetReason(),
+		Trigger: "admin",
+	}); err != nil {
+		return nil, mapWriteErr(err)
+	}
+	return &repositoryv1.TransitionArtifactStatusResponse{Accepted: true}, nil
+}
+
+// UpdateArtifactOntologyRefs implements the admin ontology refs RPC.
+func (s *GRPCServer) UpdateArtifactOntologyRefs(ctx context.Context, req *repositoryv1.UpdateArtifactOntologyRefsRequest) (*repositoryv1.UpdateArtifactOntologyRefsResponse, error) {
+	if req.GetArtifactId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "artifact_id is required")
+	}
+	actor := req.GetActor()
+	if actor == "" {
+		actor = "admin"
+	}
+	if err := s.store.UpdateOntologyRefs(ctx, req.GetArtifactId(), req.GetOntologyRefs(), TransitionMeta{
+		Actor:   actor,
+		Reason:  req.GetReason(),
+		Trigger: "admin",
+	}); err != nil {
+		return nil, mapWriteErr(err)
+	}
+	return &repositoryv1.UpdateArtifactOntologyRefsResponse{Accepted: true}, nil
 }

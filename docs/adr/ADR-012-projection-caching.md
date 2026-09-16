@@ -80,3 +80,19 @@ If retrieval exceeds timeout (configurable, default 40ms):
 | Дата | Автор | Изменение |
 | :--- | :--- | :--- |
 | 2026-07-02 | AES Team | Initial acceptance |
+| 2026-07-02 | AES Team | Appendix A: stale-while-revalidate deferred to Phase 4+ |
+
+## Appendix A — Phase 4 enhancements (deferred)
+
+The following ADR-012 §3 fallback behaviours are **not** implemented in
+Phase 1–4 code; only basic Redis cache + event-driven invalidation is live:
+
+| Enhancement | Status | Notes |
+| :--- | :--- | :--- |
+| Stale-while-revalidate on retrieval timeout | Deferred | Return cached stale result when pipeline exceeds budget; requires background refresh worker |
+| Redis circuit breaker (gobreaker) | Partial | gobreaker dependency present; full open/half-open policy not wired to projection cache reads |
+| Cache warming on startup | Deferred | Top-100 pre-cache from repository metrics |
+| Static fallback tool list on miss | Deferred | Requires curated essentials config |
+
+Revisit when NFR breach data shows cache miss or Redis outage as dominant
+latency factor at 10K+ artifacts.

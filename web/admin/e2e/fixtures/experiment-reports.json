@@ -1,0 +1,13 @@
+{
+  "reports": [
+    {
+      "id": "exp-1",
+      "benchmark": "aes-native",
+      "arm": "baseline",
+      "model": "gpt-4",
+      "passRate": 0.85,
+      "tokens": { "input": 1000, "output": 500 },
+      "createdAt": "2026-07-06T08:00:00Z"
+    }
+  ]
+}

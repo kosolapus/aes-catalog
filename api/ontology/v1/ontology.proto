@@ -50,8 +50,41 @@ service OntologyService {
       body: "*"
     };
   }
+  rpc ValidateOntologyRefs(ValidateOntologyRefsRequest) returns (ValidateOntologyRefsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ontology/validate-refs"
+      body: "*"
+    };
+  }
   rpc GetSchemaVersion(GetSchemaVersionRequest) returns (GetSchemaVersionResponse) {
     option (google.api.http) = {get: "/api/v1/ontology/schema-version"};
+  }
+  rpc PublishSchema(PublishSchemaRequest) returns (PublishSchemaResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ontology/schema:publish"
+      body: "*"
+    };
+  }
+  rpc ListTaxonomyDomains(ListTaxonomyDomainsRequest) returns (ListTaxonomyDomainsResponse) {
+    option (google.api.http) = {get: "/api/v1/ontology/taxonomy-domains"};
+  }
+  rpc CreateTaxonomyDomain(CreateTaxonomyDomainRequest) returns (CreateTaxonomyDomainResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ontology/taxonomy-domains"
+      body: "*"
+    };
+  }
+  rpc UpdateTaxonomyDomain(UpdateTaxonomyDomainRequest) returns (UpdateTaxonomyDomainResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/ontology/taxonomy-domains/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteTaxonomyDomain(DeleteTaxonomyDomainRequest) returns (DeleteTaxonomyDomainResponse) {
+    option (google.api.http) = {delete: "/api/v1/ontology/taxonomy-domains/{id}"};
+  }
+  rpc GetOntologyGraph(GetOntologyGraphRequest) returns (GetOntologyGraphResponse) {
+    option (google.api.http) = {get: "/api/v1/ontology/graph"};
   }
 }
 
@@ -165,8 +198,69 @@ message ValidateMetadataResponse {
   repeated string errors = 2;
 }
 
+message ValidateOntologyRefsRequest {
+  repeated string refs = 1;
+}
+
+message ValidateOntologyRefsResponse {
+  bool valid = 1;
+  repeated string errors = 2;
+}
+
 message GetSchemaVersionRequest {}
 
 message GetSchemaVersionResponse {
   string version = 1;
+}
+
+message PublishSchemaRequest {}
+
+message PublishSchemaResponse {
+  string version = 1;
+}
+
+message TaxonomyDomain {
+  string id = 1;
+  string name = 2;
+  string label = 3;
+  string parent_id = 4;
+}
+
+message ListTaxonomyDomainsRequest {}
+
+message ListTaxonomyDomainsResponse {
+  repeated TaxonomyDomain domains = 1;
+}
+
+message CreateTaxonomyDomainRequest {
+  string name = 1;
+  string label = 2;
+  string parent_id = 3;
+}
+
+message CreateTaxonomyDomainResponse {
+  TaxonomyDomain domain = 1;
+}
+
+message UpdateTaxonomyDomainRequest {
+  string id = 1;
+  string label = 2;
+  string parent_id = 3;
+}
+
+message UpdateTaxonomyDomainResponse {
+  TaxonomyDomain domain = 1;
+}
+
+message DeleteTaxonomyDomainRequest {
+  string id = 1;
+}
+
+message DeleteTaxonomyDomainResponse {}
+
+message GetOntologyGraphRequest {}
+
+message GetOntologyGraphResponse {
+  repeated EntityType nodes = 1;
+  repeated Relation edges = 2;
 }

@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package audit.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// AuditService exposes read-only access to the validation audit log.
+service AuditService {
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse) {
+    option (google.api.http) = {get: "/api/v1/audit/events"};
+  }
+}
+
+message AuditEvent {
+  string id = 1;
+  string actor = 2;
+  string action = 3;
+  string artifact_id = 4;
+  google.protobuf.Struct details = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ListEventsRequest {
+  string artifact_id = 1;
+  string actor = 2;
+  string action = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListEventsResponse {
+  repeated AuditEvent events = 1;
+  string next_page_token = 2;
+}

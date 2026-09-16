@@ -16,7 +16,6 @@ import (
 
 	_ "github.com/lib/pq"
 
-	"github.com/aes-platform/aes/internal/projection"
 	"github.com/aes-platform/aes/internal/repository"
 	"github.com/aes-platform/aes/pkg/config"
 )
@@ -49,7 +48,7 @@ func main() {
 
 	ctx := context.Background()
 	store := repository.NewStore(db)
-	embedder := projection.StaticEmbedder{}
+	embedder := repository.StaticEmbedder{}
 	rng := rand.New(rand.NewSource(42)) // #nosec G404 -- deterministic test data
 
 	statuses := []repository.Status{

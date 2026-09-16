@@ -163,6 +163,14 @@ func TestIntegrationGRPCEntityTypeCRUD(t *testing.T) {
 	if len(left.GetRelations()) != 0 {
 		t.Errorf("relations after delete = %d, want 0", len(left.GetRelations()))
 	}
+
+	graph, err := client.GetOntologyGraph(ctx, &ontologyv1.GetOntologyGraphRequest{})
+	if err != nil {
+		t.Fatalf("GetOntologyGraph: %v", err)
+	}
+	if len(graph.GetNodes()) < 2 || len(graph.GetEdges()) != 0 {
+		t.Errorf("GetOntologyGraph nodes=%d edges=%d; want >=2 nodes before relation restored", len(graph.GetNodes()), len(graph.GetEdges()))
+	}
 	if _, err := client.DeleteEntityType(ctx, &ontologyv1.DeleteEntityTypeRequest{Id: id}); err != nil {
 		t.Fatalf("DeleteEntityType: %v", err)
 	}

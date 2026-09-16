@@ -1,0 +1,32 @@
+{
+  "session": {
+    "sessionId": "66666666-6666-6666-6666-666666666601",
+    "agentId": "agent-demo",
+    "linkedArtifactIds": ["33333333-3333-3333-3333-333333333301"]
+  },
+  "events": [
+    {
+      "id": "ev-1",
+      "eventType": "AGENT_EVENT_KIND_TOOL_CALL",
+      "timestamp": "2026-07-06T10:01:00Z"
+    }
+  ],
+  "feedback": [],
+  "agentEvents": [
+    {
+      "id": "ae-1",
+      "eventType": "AGENT_EVENT_KIND_TOOL_CALL",
+      "timestamp": "2026-07-06T10:01:00Z",
+      "toolName": "demo__search"
+    }
+  ],
+  "lifecycleEvents": [
+    {
+      "id": "le-1",
+      "eventType": "ARTIFACT_STATUS_VERIFIED",
+      "timestamp": "2026-07-06T10:02:00Z",
+      "artifactId": "33333333-3333-3333-3333-333333333301",
+      "payload": { "reviewId": "77777777-7777-7777-7777-777777777701" }
+    }
+  ]
+}

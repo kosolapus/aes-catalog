@@ -1,0 +1,9 @@
+# Dev image with air hot-reload (ADR-007 docker-compose.dev.yaml pilot).
+# Usage: docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up gateway
+FROM golang:1.26-alpine
+RUN apk add --no-cache git && \
+    go install github.com/air-verse/air@v1.61.7
+WORKDIR /src
+ENV PATH="/go/bin:${PATH}"
+EXPOSE 8080 8090 9090
+CMD ["air", "-c", "deploy/docker/air.gateway.toml"]

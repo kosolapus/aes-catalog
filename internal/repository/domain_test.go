@@ -5,17 +5,21 @@ import (
 )
 
 func TestStatusTransitions(t *testing.T) {
-	// ADR-008 transition matrix.
+	// Catalog lifecycle: review/archive + legacy experimental→verified→approved.
 	allowed := []struct{ from, to Status }{
 		{StatusDraft, StatusExperimental},
 		{StatusDraft, StatusVerified},
+		{StatusDraft, StatusInReview},
 		{StatusDraft, StatusRejected},
 		{StatusDraft, StatusDeprecated},
+		{StatusInReview, StatusApproved},
+		{StatusInReview, StatusRejected},
 		{StatusExperimental, StatusVerified},
 		{StatusExperimental, StatusDeprecated},
 		{StatusVerified, StatusApproved},
 		{StatusVerified, StatusRejected},
 		{StatusApproved, StatusDeprecated},
+		{StatusApproved, StatusArchived},
 	}
 	for _, tr := range allowed {
 		if !CanTransition(tr.from, tr.to) {
@@ -26,7 +30,8 @@ func TestStatusTransitions(t *testing.T) {
 	forbidden := []struct{ from, to Status }{
 		{StatusRejected, StatusApproved},   // terminal
 		{StatusDeprecated, StatusApproved}, // terminal
-		{StatusDraft, StatusApproved},      // must pass validation
+		{StatusArchived, StatusApproved},   // terminal
+		{StatusDraft, StatusApproved},      // must pass review or verification
 		{StatusExperimental, StatusApproved},
 		{StatusApproved, StatusDraft},
 	}

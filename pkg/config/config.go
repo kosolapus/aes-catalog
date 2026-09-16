@@ -1,6 +1,9 @@
 // Package config implements 12-factor configuration loading:
 // environment variables with the AES_<SERVICE>_ prefix take precedence,
 // with an optional YAML file as fallback.
+//
+// Platform-wide keys (config.New("")) include schema_registry_url
+// (AES_SCHEMA_REGISTRY_URL) for Confluent Schema Registry (ADR-002).
 package config
 
 import (
@@ -11,6 +14,11 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+)
+
+// Well-known configuration keys shared across services.
+const (
+	KeySchemaRegistryURL = "schema_registry_url"
 )
 
 // Config reads configuration values by key. Lookup order:

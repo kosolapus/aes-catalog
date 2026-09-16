@@ -1,0 +1,10 @@
+{
+  "sessions": [
+    {
+      "sessionId": "66666666-6666-6666-6666-666666666601",
+      "agentId": "agent-demo",
+      "startedAt": "2026-07-06T10:00:00Z",
+      "hasErrors": false
+    }
+  ]
+}

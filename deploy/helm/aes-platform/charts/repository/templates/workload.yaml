@@ -1,0 +1,1 @@
+{{- include "aes-common.serviceWorkload" (dict "root" . "name" "repository" "svc" .Values) }}

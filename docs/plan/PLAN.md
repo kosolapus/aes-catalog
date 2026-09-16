@@ -17,6 +17,7 @@
 | **Phase 2: Interception** | Мес. 3–4 | E05 | M2: Candidate Generation | Interceptor генерирует Skill candidates из trace logs; candidates в Repository со status=DRAFT |
 | **Phase 3: Validation** | Мес. 5–6 | E06 | M3: Evolution Cycle | Полный цикл: candidate → validation → publish → available in projection |
 | **Phase 4: Hardening** | Мес. 7–8 | E04 (full), E07 (full), E08 | M4: Production Ready | NFR pass; security audit; all TRS §14 AC green |
+| **Phase 4b: E2E Execution** | ADR-018 | E03, E05, E08 | M4b: Task-Driven Evolution | `TestFullEvolutionE2E` (LLM/Ollama gate); synthetic regression optional |
 
 ---
 
@@ -111,6 +112,15 @@ flowchart TD
 | M4-4 | mTLS, PII scrubbing, sandbox isolation verified | E08 | Security audit |
 | M4-5 | helm install staging succeeds | E07 | TestHelmInstall |
 | M4-6 | All TRS §14 AC pass | E08 | acceptance-test.sh |
+
+### M4b: E2E Execution (ADR-018)
+
+| # | Критерий | Эпик | Тест |
+| :--- | :--- | :--- | :--- |
+| M4b-1 | MCP task context → filtered tools/list | E03, E04 | TestSetTaskContextFiltersToolsList |
+| M4b-2 | Skill→Routine→Reflex with real LLM agent | E03, E05 | TestFullEvolutionE2E |
+| M4b-3 | Reflex decompose to Routine on failures | E03, E06 | TestFullEvolutionE2E |
+| M4b-4 | Synthetic platform regression | E08 | TestFullEvolutionE2E_Synthetic |
 
 ---
 

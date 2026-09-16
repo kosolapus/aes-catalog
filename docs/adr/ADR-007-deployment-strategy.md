@@ -55,27 +55,73 @@ Infra services use official images with pinned versions.
 
 ### 3. Helm Chart
 
+Wave 7 migrated the flat single-chart layout to an **umbrella chart with service
+subcharts** and **External Secrets Operator (ESO)** integration for production.
+
 ```
-deploy/helm/aes-platform/
-├── Chart.yaml                   # umbrella chart
-├── values.yaml                  # defaults
-├── values-dev.yaml
-├── values-staging.yaml
-├── values-prod.yaml
-├── charts/
-│   ├── aes-ontology/
-│   ├── aes-repository/
-│   ├── aes-gateway/
-│   ├── aes-projection/
-│   ├── aes-interceptor/
-│   ├── aes-validation/
-│   └── aes-infra/              # Kafka (Strimzi ref), PG, Redis, MinIO
-└── templates/
-    ├── _helpers.tpl
-    └── NOTES.txt
+deploy/helm/
+├── aes-common/                  # library chart: shared Deployment/Service templates
+└── aes-platform/                # umbrella chart
+    ├── Chart.yaml               # dependencies + conditions (ontology.enabled, …)
+    ├── values.yaml              # global + per-service keys
+    ├── values-dev.yaml
+    ├── values-staging.yaml
+    ├── values-prod.yaml         # externalSecrets.enabled: true
+    ├── values-kind.yaml
+    ├── charts/                  # packaged subcharts (helm dependency build)
+    │   ├── ontology/
+    │   ├── repository/
+    │   ├── gateway/
+    │   ├── projection/
+    │   ├── interceptor/
+    │   ├── validation/
+    │   ├── registry/
+    │   └── telemetry/
+    ├── test-values/subcharts/   # standalone install values for CI
+    └── templates/               # platform resources only
+        ├── _helpers.tpl
+        ├── admin.yaml           # optional admin BFF (not a subchart)
+        ├── externalsecrets.yaml # ExternalSecret → K8s Secret (prod)
+        ├── infra.yaml           # dev/demo in-cluster Kafka/PG/Redis/MinIO
+        ├── secrets.yaml         # inline Secret when ESO disabled
+        ├── certificates.yaml    # cert-manager mTLS
+        ├── migrate-job.yaml
+        ├── ingress.yaml
+        ├── networkpolicy.yaml
+        ├── rbac-validation.yaml
+        └── serviceaccount.yaml
 ```
 
-Each subchart includes: Deployment, Service, HPA (where applicable), ConfigMap, ServiceAccount, NetworkPolicy.
+Each **service subchart** renders Deployment, Service and optional HPA via the
+`aes-common` library chart. Platform-wide config lives under `global:` in
+`values.yaml` and is passed automatically to subcharts. Per-service overrides
+use top-level keys (`ontology:`, `repository:`, …) instead of the legacy
+`services:` map.
+
+#### Migration path (flat chart → umbrella)
+
+| Step | Action |
+| :--- | :--- |
+| 1 | Run `helm dependency build` in each subchart, then in `aes-platform`. |
+| 2 | Replace `services.<name>` values with top-level `<name>:` keys; mirror shared keys under `global:`. |
+| 3 | Keep parent `templates/` for infra, secrets/ESO, cert-manager, migrate hook, ingress, RBAC, NetworkPolicy. |
+| 4 | Remove monolithic `templates/services.yaml`; workloads move into subcharts. |
+| 5 | Pin prod secrets via `externalSecrets.enabled: true` and `secrets.existingSecret`; disable inline `secrets.yaml`. |
+| 6 | Validate with `helm lint`, `helm template -f values-<env>.yaml`, `TestHelmSubchartInstall`, `TestExternalSecretsSync`. |
+
+Existing releases upgrade in place: resource names stay `{release}-{service}` so
+`helm upgrade` performs a rolling update without orphan Deployments.
+
+#### External Secrets (production)
+
+When `externalSecrets.enabled: true` (`values-prod.yaml`), the chart renders an
+`ExternalSecret` that syncs PG DSN, Kafka SASL, OIDC issuer/audience, Slack
+webhook and Jira credentials into the target Kubernetes Secret referenced by
+`secrets.existingSecret`. Staging/dev continue to use inline `secrets.yaml` or
+pre-provisioned secrets.
+
+Each subchart includes: Deployment, Service, HPA (where applicable). Parent
+templates cover ServiceAccount, NetworkPolicy, and optional in-cluster infra.
 
 ### 4. Configuration Matrix
 
@@ -117,4 +163,4 @@ Each subchart includes: Deployment, Service, HPA (where applicable), ConfigMap, 
 
 | Дата | Автор | Изменение |
 | :--- | :--- | :--- |
-| 2026-07-02 | AES Team | Initial acceptance |
+| 2026-07-03 | AES Team | Wave 7: flat chart → umbrella subcharts + ESO (ADR-013 §2–3) |

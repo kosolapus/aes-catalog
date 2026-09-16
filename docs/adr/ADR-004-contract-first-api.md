@@ -19,12 +19,12 @@ AES — микросервисная система с 6 сервисами, в�
 
 | Layer | Protocol | Format | Consumers |
 | :--- | :--- | :--- | :--- |
-| External (agents) | MCP over HTTP/SSE | JSON-RPC (MCP spec) | LLM agents |
+| External (agents) | MCP Streamable HTTP (`2025-03-26`) | JSON-RPC (MCP spec) | LLM agents, Cursor |
 | External (admin) | REST | JSON (generated from proto via grpc-gateway) | Admin UI, CLI |
 | Internal (sync) | gRPC | Protobuf | All aes-services |
 | Internal (async) | Kafka | Protobuf (Schema Registry) | Event consumers |
 
-4. **MCP Gateway** — thin adapter: MCP JSON-RPC ↔ gRPC calls to internal services. MCP schema не дублирует proto; mapping documented in gateway code.
+4. **MCP Gateway** — thin adapter: MCP JSON-RPC ↔ gRPC calls to internal services. Primary transport is **Streamable HTTP** on `POST/GET/DELETE /mcp` (protocol `2025-03-26`). Legacy HTTP+SSE (`GET /mcp/sse` + `POST /mcp/message`, protocol `2024-11-05`) remains for older clients. Sync `POST /mcp` without dual `Accept` headers serves JSON for harness/curl.
 5. **Versioning:** proto packages versioned (`v1`, `v2`); backward-compatible changes only within version; new version = new package.
 
 ## Consequences
@@ -57,4 +57,4 @@ AES — микросервисная система с 6 сервисами, в�
 
 | Дата | Автор | Изменение |
 | :--- | :--- | :--- |
-| 2026-07-02 | AES Team | Initial acceptance |
+| 2026-07-06 | AES Team | Streamable HTTP (`2025-03-26`) as primary agent transport; legacy HTTP+SSE retained |

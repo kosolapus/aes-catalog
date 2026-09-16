@@ -51,8 +51,14 @@ func TestIntegrationMigrationUpDownIdempotent(t *testing.T) {
 	defer db.Close()
 
 	var count int
-	if err := db.QueryRow("SELECT count(*) FROM event_dedup").Scan(&count); err != nil {
-		t.Errorf("event_dedup not created: %v", err)
+	if err := db.QueryRow("SELECT count(*) FROM artifacts").Scan(&count); err != nil {
+		t.Errorf("artifacts not created: %v", err)
+	}
+	if err := db.QueryRow("SELECT count(*) FROM entity_types").Scan(&count); err != nil {
+		t.Errorf("entity_types not created: %v", err)
+	}
+	if err := db.QueryRow("SELECT count(*) FROM review_comments").Scan(&count); err != nil {
+		t.Errorf("review_comments not created: %v", err)
 	}
 
 	var hasVector bool
@@ -64,8 +70,8 @@ func TestIntegrationMigrationUpDownIdempotent(t *testing.T) {
 	if err := m.Down(); err != nil {
 		t.Fatalf("down: %v", err)
 	}
-	if err := db.QueryRow("SELECT count(*) FROM event_dedup").Scan(&count); err == nil {
-		t.Error("event_dedup still exists after down migration")
+	if err := db.QueryRow("SELECT count(*) FROM artifacts").Scan(&count); err == nil {
+		t.Error("artifacts still exists after down migration")
 	}
 	if err := db.QueryRow("SELECT count(*) FROM entity_types").Scan(&count); err == nil {
 		t.Error("entity_types still exists after down migration")

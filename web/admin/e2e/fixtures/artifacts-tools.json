@@ -1,0 +1,18 @@
+{
+  "artifacts": [
+    {
+      "id": "33333333-3333-3333-3333-333333333301",
+      "name": "demo__search",
+      "type": "ARTIFACT_TYPE_TOOL",
+      "status": "ARTIFACT_STATUS_APPROVED",
+      "description": "Federated search tool"
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333302",
+      "name": "fetch",
+      "type": "ARTIFACT_TYPE_TOOL",
+      "status": "ARTIFACT_STATUS_APPROVED",
+      "description": "Baseline DSL fetch"
+    }
+  ]
+}
