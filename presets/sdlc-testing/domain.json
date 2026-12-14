@@ -1,0 +1,432 @@
+{
+  "domain": "domain.testing",
+  "role": "role.testing",
+  "source": "source.sdlc-testing-framework",
+  "prefix": "qa-",
+  "layers": [
+    {
+      "id": "testing-guard",
+      "package": "package.testing.guard",
+      "title": "Предохранители",
+      "description": "Безопасное удаление и работа с секретами. Срабатывает в любом репозитории, где агент пишет и удаляет файлы.",
+      "in_role": true,
+      "binds": [
+        "role.ai-sdlc",
+        "role.frontend-react"
+      ],
+      "skills": [
+        "safe-delete"
+      ],
+      "commands": [
+        "safe-delete"
+      ],
+      "agents": [
+        "safe-delete-guard"
+      ],
+      "rules": [
+        "safe-delete.mdc",
+        "data-security.mdc"
+      ]
+    },
+    {
+      "id": "testing-language",
+      "package": "package.testing.language",
+      "title": "Русский язык артефактов",
+      "description": "Проверка русского языка в Markdown-артефактах QA (ревью, TC, матрицы, планы, черновики багов).",
+      "in_role": true,
+      "binds": [],
+      "skills": [
+        "ru-artifact-check"
+      ],
+      "commands": [],
+      "agents": [],
+      "rules": [
+        "ru-artifact-check.mdc"
+      ]
+    },
+    {
+      "id": "testing-ingest",
+      "package": "package.testing.ingest",
+      "title": "Вход из Office",
+      "description": "Перевод docx и xlsx в Markdown, чтобы требования можно было разобрать и задиффить.",
+      "in_role": true,
+      "binds": [
+        "role.ai-sdlc",
+        "role.frontend-react"
+      ],
+      "skills": [
+        "office-to-markdown"
+      ],
+      "commands": [
+        "office-to-markdown"
+      ],
+      "agents": [],
+      "rules": [
+        "office-to-markdown.mdc"
+      ]
+    },
+    {
+      "id": "testing-requirements",
+      "package": "package.testing.requirements",
+      "title": "Требования",
+      "description": "Приоритет, нормализация и ревью REQ, затем зазор между требованиями и кодом без опоры на тест-кейсы.",
+      "in_role": true,
+      "binds": [
+        "role.ai-sdlc",
+        "role.frontend-react"
+      ],
+      "skills": [
+        "requirements-normalize",
+        "requirements-prioritize",
+        "requirements-review",
+        "req-code-gap",
+        "req-code-gap-review"
+      ],
+      "commands": [
+        "requirements-normalize",
+        "requirements-prioritize",
+        "requirements-review",
+        "req-code-gap",
+        "req-code-gap-review"
+      ],
+      "agents": [
+        "requirements-normalizer",
+        "requirements-prioritizer",
+        "requirements-reviewer",
+        "req-code-gap-analyst",
+        "req-code-gap-reviewer"
+      ],
+      "rules": []
+    },
+    {
+      "id": "testing-cases",
+      "package": "package.testing.cases",
+      "title": "Чек-листы и тест-кейсы",
+      "description": "Чек-листы, генерация и нормализация TC-*.md, качество кейсов, нумерация, выгрузка в Postman, смысловые дубли.",
+      "in_role": true,
+      "binds": [],
+      "skills": [
+        "checklist-author",
+        "checklist-quality-review",
+        "checklist-to-testcase",
+        "testcase-generation",
+        "tc-normalize-prioritize",
+        "tc-quality-review",
+        "tc-section-numbering-guard",
+        "tc-postman-export",
+        "artifact-semantic-dedup"
+      ],
+      "commands": [
+        "checklist-author",
+        "checklist-quality-review",
+        "checklist-to-testcase",
+        "tc-normalize-prioritize",
+        "tc-quality-review",
+        "tc-section-numbering-guard",
+        "tc-postman-export",
+        "tc-case-fix-from-review",
+        "artifact-semantic-dedup"
+      ],
+      "agents": [
+        "checklist-author",
+        "checklist-to-testcase-converter",
+        "tc-normalize-prioritize",
+        "tc-quality-review",
+        "tc-section-numbering-guard",
+        "tc-postman-export",
+        "tc-case-fix-from-review",
+        "artifact-semantic-dedup"
+      ],
+      "rules": [
+        "checklist-harness.mdc",
+        "enumerated-coverage.mdc",
+        "tc-api-http-status-steps.mdc",
+        "tc-section-numbering.mdc",
+        "tc-task-folder-naming.mdc"
+      ]
+    },
+    {
+      "id": "testing-trace",
+      "package": "package.testing.trace",
+      "title": "Трассировка",
+      "description": "Матрица REQ↔TC или REQ↔CL и ревью матрицы. В разработке соответствует правилу «каждый критерий приёмки закрыт тестом». Шаблоны xlsx лежат рядом со скиллом в пресете; в атом каталога попадает markdown-слепок, бинарные xlsx импорт не забирает.",
+      "in_role": true,
+      "binds": [
+        "role.ai-sdlc",
+        "role.frontend-react"
+      ],
+      "skills": [
+        "traceability-matrix",
+        "traceability-matrix-review"
+      ],
+      "commands": [
+        "traceability-matrix",
+        "traceability-matrix-review"
+      ],
+      "agents": [
+        "traceability-matrix-author",
+        "traceability-matrix-reviewer"
+      ],
+      "rules": []
+    },
+    {
+      "id": "testing-plan",
+      "package": "package.testing.plan",
+      "title": "Стратегия, план и сьюты",
+      "description": "Тестовая стратегия, план прогона и группировка стабильных кейсов в сьюты. Это контур тест-менеджера, не шаг задачи разработки.",
+      "in_role": true,
+      "binds": [],
+      "skills": [
+        "test-strategy",
+        "test-plan-composer",
+        "test-plan-quality-review",
+        "test-suite-composer",
+        "test-suite-quality-review"
+      ],
+      "commands": [
+        "test-strategy",
+        "test-strategy-review",
+        "test-strategy-browser-explorer",
+        "test-plan-composer",
+        "test-plan-quality-review",
+        "test-suite-composer",
+        "test-suite-quality-review"
+      ],
+      "agents": [
+        "test-strategy-author",
+        "test-strategy-reviewer",
+        "test-strategy-browser-explorer",
+        "test-plan-composer",
+        "test-plan-quality-reviewer",
+        "test-suite-composer",
+        "test-suite-quality-reviewer"
+      ],
+      "rules": [
+        "test-strategy.mdc",
+        "test-plan-security-rc.mdc",
+        "test-suite-composer.mdc",
+        "ts-task-folder-naming.mdc"
+      ]
+    },
+    {
+      "id": "testing-automation",
+      "package": "package.testing.automation",
+      "title": "Стратегия автоматизации",
+      "description": "Стратегия автоматизации, переход от тест-кейса к автотесту и раскладка AT-TASK. Папки AT-TASK не совпадают с e2e репозитория разработки.",
+      "in_role": true,
+      "binds": [],
+      "skills": [
+        "automation-strategy"
+      ],
+      "commands": [
+        "automation-strategy-review",
+        "tc-create-to-automation"
+      ],
+      "agents": [
+        "automation-strategy-reviewer"
+      ],
+      "rules": [
+        "automation-strategy.mdc",
+        "at-task-folder-naming.mdc"
+      ]
+    },
+    {
+      "id": "testing-autotest",
+      "package": "package.testing.autotest",
+      "title": "Качество автотестов",
+      "description": "Ревью качества автотестов и хитмап Playwright. Правило ревью включается на запрос про качество тестов, а не на каждый коммит.",
+      "in_role": true,
+      "binds": [
+        "role.ai-sdlc",
+        "role.frontend-react"
+      ],
+      "skills": [
+        "autotest-quality-review",
+        "playwright-heatmap"
+      ],
+      "commands": [
+        "autotest-quality-review"
+      ],
+      "agents": [
+        "autotest-quality-reviewer"
+      ],
+      "rules": [
+        "autotest-quality-review.mdc",
+        "playwright-heatmap.mdc"
+      ]
+    },
+    {
+      "id": "testing-run",
+      "package": "package.testing.run",
+      "title": "Прогон и отчёт",
+      "description": "План прогона с ручным прохождением, отчёт и черновики багов по классическому шаблону.",
+      "in_role": true,
+      "binds": [],
+      "skills": [
+        "task-run",
+        "test-run-report",
+        "bug-draft-from-failures"
+      ],
+      "commands": [
+        "task-run",
+        "test-run-report",
+        "bug-draft-from-failures"
+      ],
+      "agents": [
+        "task-run-worker",
+        "test-run-reporter",
+        "bug-draft-from-failures"
+      ],
+      "rules": [
+        "task-run.mdc"
+      ]
+    },
+    {
+      "id": "testing-failures",
+      "package": "package.testing.failures",
+      "title": "Разбор падений",
+      "description": "Классификация причина→следствие по библиотеке паттернов после падения автотестов или хитмапа.",
+      "in_role": true,
+      "binds": [
+        "role.ai-sdlc",
+        "role.frontend-react"
+      ],
+      "skills": [
+        "run-failure-analysis"
+      ],
+      "commands": [
+        "run-failure-analysis"
+      ],
+      "agents": [
+        "run-failure-analyst"
+      ],
+      "rules": [
+        "run-failure-analysis.mdc"
+      ]
+    },
+    {
+      "id": "testing-orchestrator",
+      "package": "package.testing.orchestrator",
+      "title": "Оркестратор QA",
+      "description": "Цепочка task-design: ревью REQ → тест-кейсы → матрица → вопрос про автотесты. Это не оркестратор задачи разработки.",
+      "in_role": true,
+      "binds": [],
+      "skills": [
+        "task-design"
+      ],
+      "commands": [
+        "task-design"
+      ],
+      "agents": [
+        "task-design-worker"
+      ],
+      "rules": [
+        "task-design.mdc"
+      ]
+    },
+    {
+      "id": "testing-bind-testops",
+      "package": "package.testing.bind.testops",
+      "title": "Привязка TestOps",
+      "description": "Синхронизация Markdown-кейсов с TestOps. Ставится на проект, где TMS подключён, и не входит в роль по умолчанию.",
+      "in_role": false,
+      "binds": [],
+      "skills": [
+        "testops-markdown-sync"
+      ],
+      "commands": [
+        "sync-testops-cases"
+      ],
+      "agents": [],
+      "rules": []
+    }
+  ],
+  "requires": [
+    {
+      "from": "package.testing.orchestrator",
+      "to": "package.testing.language"
+    },
+    {
+      "from": "package.testing.orchestrator",
+      "to": "package.testing.requirements"
+    },
+    {
+      "from": "package.testing.orchestrator",
+      "to": "package.testing.cases"
+    },
+    {
+      "from": "package.testing.orchestrator",
+      "to": "package.testing.trace"
+    },
+    {
+      "from": "package.testing.orchestrator",
+      "to": "package.testing.automation"
+    },
+    {
+      "from": "package.testing.orchestrator",
+      "to": "package.testing.autotest"
+    },
+    {
+      "from": "package.testing.run",
+      "to": "package.testing.failures"
+    },
+    {
+      "from": "package.testing.bind.testops",
+      "to": "package.testing.cases"
+    },
+    {
+      "from": "role.ai-sdlc",
+      "to": "package.testing.guard"
+    },
+    {
+      "from": "role.frontend-react",
+      "to": "package.testing.guard"
+    },
+    {
+      "from": "role.ai-sdlc",
+      "to": "package.testing.ingest"
+    },
+    {
+      "from": "role.frontend-react",
+      "to": "package.testing.ingest"
+    },
+    {
+      "from": "role.ai-sdlc",
+      "to": "package.testing.requirements"
+    },
+    {
+      "from": "role.frontend-react",
+      "to": "package.testing.requirements"
+    },
+    {
+      "from": "role.ai-sdlc",
+      "to": "package.testing.trace"
+    },
+    {
+      "from": "role.frontend-react",
+      "to": "package.testing.trace"
+    },
+    {
+      "from": "role.ai-sdlc",
+      "to": "package.testing.autotest"
+    },
+    {
+      "from": "role.frontend-react",
+      "to": "package.testing.autotest"
+    },
+    {
+      "from": "role.ai-sdlc",
+      "to": "package.testing.failures"
+    },
+    {
+      "from": "role.frontend-react",
+      "to": "package.testing.failures"
+    }
+  ],
+  "excluded": [
+    {
+      "path": "docs/qa/AI SDLC DomLenta ver1.xlsx",
+      "reason": "Образец одного проекта (DomLenta), не атом практики."
+    }
+  ]
+}

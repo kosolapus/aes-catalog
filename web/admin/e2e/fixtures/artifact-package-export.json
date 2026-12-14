@@ -1,0 +1,13 @@
+{
+  "package": "pkg-demo",
+  "version": "0.1.0",
+  "digest": "demo-digest",
+  "target": "cursor-plugin",
+  "files": {
+    ".cursor-plugin/plugin.json": "{\n  \"name\": \"pkg-demo\",\n  \"version\": \"0.1.0\",\n  \"description\": \"Demo set\"\n}\n",
+    "skills/demo-skill/SKILL.md": "---\nname: demo-skill\ndescription: Demo skill\n---\n\nDo the demo thing.\n",
+    "rules/demo-rule.mdc": "---\ndescription: Demo rule\nalwaysApply: true\n---\n\nAlways apply the demo rule.\n",
+    "agents/demo-agent.md": "---\nname: demo-agent\ndescription: Demo agent\nmodel: inherit\n---\n\nYou are the demo agent.\n",
+    "harness.lock": "{\n  \"package\": \"pkg-demo\",\n  \"version\": \"0.1.0\",\n  \"digest\": \"demo-digest\",\n  \"target\": \"cursor-plugin\",\n  \"atoms\": [\n    {\"id\": \"33333333-3333-3333-3333-333333333302\", \"kind\": \"skill\", \"name\": \"demo-skill\", \"version\": \"0.1.0\", \"content_hash\": \"h1\", \"pin\": \"skill:demo-skill@0.1.0\", \"files\": [\"skills/demo-skill/SKILL.md\"]},\n    {\"id\": \"33333333-3333-3333-3333-333333333303\", \"kind\": \"rule\", \"name\": \"demo-rule\", \"version\": \"0.1.0\", \"content_hash\": \"h2\", \"pin\": \"rule:demo-rule@0.1.0\", \"files\": [\"rules/demo-rule.mdc\"]},\n    {\"id\": \"33333333-3333-3333-3333-333333333304\", \"kind\": \"prompt\", \"name\": \"demo-agent\", \"version\": \"0.1.0\", \"content_hash\": \"h3\", \"pin\": \"prompt:demo-agent@0.1.0\", \"files\": [\"agents/demo-agent.md\"]}\n  ]\n}\n"
+  }
+}

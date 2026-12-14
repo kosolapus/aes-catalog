@@ -1,0 +1,90 @@
+{
+  "name": "domain-testing",
+  "owner": {
+    "name": "AES catalog"
+  },
+  "metadata": {
+    "pluginRoot": "",
+    "description": "Домен тестирования: слои классического QA SDLC"
+  },
+  "plugins": [
+    {
+      "name": "testing-guard",
+      "source": "testing-guard",
+      "description": "Безопасное удаление и работа с секретами. Срабатывает в любом репозитории, где агент пишет и удаляет файлы.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-language",
+      "source": "testing-language",
+      "description": "Проверка русского языка в Markdown-артефактах QA (ревью, TC, матрицы, планы, черновики багов).",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-ingest",
+      "source": "testing-ingest",
+      "description": "Перевод docx и xlsx в Markdown, чтобы требования можно было разобрать и задиффить.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-requirements",
+      "source": "testing-requirements",
+      "description": "Приоритет, нормализация и ревью REQ, затем зазор между требованиями и кодом без опоры на тест-кейсы.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-cases",
+      "source": "testing-cases",
+      "description": "Чек-листы, генерация и нормализация TC-*.md, качество кейсов, нумерация, выгрузка в Postman, смысловые дубли.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-trace",
+      "source": "testing-trace",
+      "description": "Матрица REQ↔TC или REQ↔CL и ревью матрицы. В разработке соответствует правилу «каждый критерий приёмки закрыт тестом». Шаблоны xlsx лежат рядом со скиллом в пресете; в атом каталога попадает markdown-слепок, бинарные xlsx импорт не забирает.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-plan",
+      "source": "testing-plan",
+      "description": "Тестовая стратегия, план прогона и группировка стабильных кейсов в сьюты. Это контур тест-менеджера, не шаг задачи разработки.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-automation",
+      "source": "testing-automation",
+      "description": "Стратегия автоматизации, переход от тест-кейса к автотесту и раскладка AT-TASK. Папки AT-TASK не совпадают с e2e репозитория разработки.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-autotest",
+      "source": "testing-autotest",
+      "description": "Ревью качества автотестов и хитмап Playwright. Правило ревью включается на запрос про качество тестов, а не на каждый коммит.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-run",
+      "source": "testing-run",
+      "description": "План прогона с ручным прохождением, отчёт и черновики багов по классическому шаблону.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-failures",
+      "source": "testing-failures",
+      "description": "Классификация причина→следствие по библиотеке паттернов после падения автотестов или хитмапа.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-orchestrator",
+      "source": "testing-orchestrator",
+      "description": "Цепочка task-design: ревью REQ → тест-кейсы → матрица → вопрос про автотесты. Это не оркестратор задачи разработки.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "testing-bind-testops",
+      "source": "testing-bind-testops",
+      "description": "Синхронизация Markdown-кейсов с TestOps. Ставится на проект, где TMS подключён, и не входит в роль по умолчанию.",
+      "version": "0.1.0"
+    }
+  ]
+}

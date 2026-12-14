@@ -1,0 +1,40 @@
+global:
+  image:
+    registry: ghcr.io/aes-platform
+    tag: latest
+    pullPolicy: IfNotPresent
+  serviceAccount:
+    create: true
+    name: ""
+  config:
+    logLevel: info
+    kafkaBrokers: aes-kafka:9092
+    schemaRegistryUrl: http://aes-schema-registry:8081
+    redisAddr: aes-redis:6379
+    minioEndpoint: aes-minio:9000
+  secrets:
+    existingSecret: ""
+    pgDsn: postgres://aes:aes@aes-postgres:5432/aes?sslmode=disable
+    minioAccessKey: aesminio
+    minioSecretKey: aesminio123
+    gatewayApiKeys: "demo-key:agent"
+  tls:
+    enabled: false
+    mountPath: /etc/aes/tls
+  kafka:
+    tls: { enabled: false, mountPath: /etc/aes/kafka-tls, secretName: "", clientCert: false }
+    sasl: { enabled: false, mechanism: SCRAM-SHA-512, secretName: "" }
+  sandbox:
+    image: ghcr.io/aes-platform/aes-validation-sandbox:latest
+enabled: true
+replicas: 1
+grpc: false
+mcp: true
+needsDB: false
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 512Mi }
+hpa: { enabled: false }
+env:
+  AES_GATEWAY_REPOSITORY_ADDR: aes-repository:9090
+  AES_GATEWAY_PROJECTION_ADDR: aes-projection:9090

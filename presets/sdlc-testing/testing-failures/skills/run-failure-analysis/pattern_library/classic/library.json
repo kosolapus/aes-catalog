@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "updated_at": "2026-08-12",
+  "description": "Стабильная библиотека паттернов причина→следствие для classic Playwright heatmap. Идентификаторы P00N переиспользуются; новые добавляются без дублей. Не для RAG/ЖС.",
+  "patterns": [
+    {
+      "id": "P001",
+      "name": "Стенд: HTTP 502/503/504 → массовый fail UI/API",
+      "cause": "Инфраструктура / шлюз стенда: таймауты или ошибки HTTP 502/503/504",
+      "effect": "Кейсы падают на навигации или первом API; продукт не проверяем",
+      "kind": "env_infra",
+      "theme_id": "run_error",
+      "match": {
+        "kinds": ["env_infra"],
+        "theme_ids": ["run_error"],
+        "signal_substrings": ["502", "503", "504", "Gateway Time-out", "ECONNRESET"]
+      },
+      "fingerprints": ["env_infra|run_error|http_5xx_gateway"],
+      "created_at": "2026-08-12",
+      "updated_at": "2026-08-12",
+      "notes": "Стартер classic; при чистой инфе обычно не заводить продуктовый баг"
+    },
+    {
+      "id": "P002",
+      "name": "Сессия/логин: 401/403 → fail защищённых сценариев",
+      "cause": "Просроченный storageState, неверные учётки или права роли",
+      "effect": "Редирект на login / 401/403; сценарии после авторизации не выполняются",
+      "kind": "auth_session",
+      "theme_id": "auth",
+      "match": {
+        "kinds": ["auth_session"],
+        "theme_ids": ["auth"],
+        "signal_substrings": ["401", "403", "Unauthorized", "login"]
+      },
+      "fingerprints": ["auth_session|auth|http_401_403"],
+      "created_at": "2026-08-12",
+      "updated_at": "2026-08-12",
+      "notes": ""
+    },
+    {
+      "id": "P003",
+      "name": "Хрупкий UI-селектор → Timeout Playwright",
+      "cause": "Локатор не находит контрол (переименование, layout, data-testid)",
+      "effect": "Timeout waiting for selector / getByRole; шаг AT не завершён",
+      "kind": "ui_selector",
+      "theme_id": "selector",
+      "match": {
+        "kinds": ["ui_selector"],
+        "theme_ids": ["selector"],
+        "signal_substrings": ["Timeout", "waiting for", "strict mode violation", "getByRole", "locator"]
+      },
+      "fingerprints": ["ui_selector|selector|playwright_timeout_locator"],
+      "created_at": "2026-08-12",
+      "updated_at": "2026-08-12",
+      "notes": ""
+    },
+    {
+      "id": "P004",
+      "name": "Расхождение ОР и факта (assert) → fail кейса",
+      "cause": "Поведение продукта или устаревший ожидаемый результат в TC/AT",
+      "effect": "Assertion failed / expect mismatch по тексту, статусу или полю",
+      "kind": "assertion_mismatch",
+      "theme_id": "assert",
+      "match": {
+        "kinds": ["assertion_mismatch"],
+        "theme_ids": ["assert"],
+        "signal_substrings": ["expect(", "AssertionError", "toBe", "toHaveText", "toHaveURL"]
+      },
+      "fingerprints": ["assertion_mismatch|assert|expect_mismatch"],
+      "created_at": "2026-08-12",
+      "updated_at": "2026-08-12",
+      "notes": "Уточнять: баг продукта vs обновить ОР"
+    },
+    {
+      "id": "P005",
+      "name": "Контракт API: неожиданный HTTP-статус/тело",
+      "cause": "Ответ API не соответствует контракту или ОР кейса (код/схема/поля)",
+      "effect": "Fail assert по status/json; последующие UI-шаги могут не выполняться",
+      "kind": "api_contract",
+      "theme_id": "contract",
+      "match": {
+        "kinds": ["api_contract"],
+        "theme_ids": ["contract"],
+        "signal_substrings": ["status", "Expected", "received", "JSON"]
+      },
+      "fingerprints": ["api_contract|contract|unexpected_status_or_body"],
+      "created_at": "2026-08-12",
+      "updated_at": "2026-08-12",
+      "notes": ""
+    }
+  ]
+}

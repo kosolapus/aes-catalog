@@ -1,0 +1,8 @@
+{
+  "name": "testing-orchestrator",
+  "version": "0.1.0",
+  "description": "Цепочка task-design: ревью REQ → тест-кейсы → матрица → вопрос про автотесты. Это не оркестратор задачи разработки.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

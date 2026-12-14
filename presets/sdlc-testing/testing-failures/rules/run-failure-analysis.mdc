@@ -1,0 +1,20 @@
+---
+description: Анализ heatmap/прогона — cause→effect, pattern library, classic bug-drafts
+alwaysApply: false
+globs:
+  - "**/heatmaps/**"
+  - "**/test-results/**"
+  - "**/reports/анализ_прогонов/**"
+  - "**/reports/bug_drafts/**"
+  - "**/pattern_library/classic/**"
+  - "**/.cursor/skills/run-failure-analysis/**"
+  - "**/docs/qa/HOW-TO-harness-run-failure-analysis.md"
+---
+
+# Анализ прогона (classic)
+
+Запросы про **анализ heatmap**, **классификацию ошибок**, **паттерны причина-следствие**, **библиотеку P00N**, баг-черновики после AT-прогона: перед работой прочитай
+
+- `.cursor/skills/run-failure-analysis/SKILL.md`
+
+Баги — только `templates/bug_drafts_classic.md` (без доказательной базы RAG). После Markdown — RU-check.

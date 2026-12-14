@@ -1,0 +1,5 @@
+apiVersion: v2
+name: aes-common
+description: Shared Helm helpers for AES platform service charts
+type: library
+version: 0.1.0

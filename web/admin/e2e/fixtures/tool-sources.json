@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "id": "88888888-8888-8888-8888-888888888801",
+      "name": "demo-mcp",
+      "slug": "demo",
+      "kind": "TOOL_SOURCE_KIND_MCP_HTTP",
+      "status": "TOOL_SOURCE_STATUS_ACTIVE",
+      "lastSyncAt": "2026-07-06T09:00:00Z"
+    }
+  ]
+}

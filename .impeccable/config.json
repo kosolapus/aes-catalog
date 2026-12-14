@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-14T10:27:21.664Z",
+        "reason": "Claude: the claude-artifacts page guide prescribes Inter Tight + Inter for technology pages",
+        "files": [
+          "docs/demo/onepager/index.html"
+        ]
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/demo/onepager/index.html"
+        ],
+        "createdAt": "2026-12-14T10:27:21.675Z",
+        "reason": "Claude: sections get 16px+ side padding from .band via max(5vw,16px,env()); screenshots at 400px and 1440px show the inset"
+      }
+    ]
+  }
+}

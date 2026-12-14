@@ -1,0 +1,49 @@
+# Prod overlay: managed Postgres, pinned image tag, External Secrets.
+global:
+  config:
+    logLevel: warn
+    otlpEndpoint: otel-collector.observability.svc:4318
+  tls:
+    enabled: true
+    mountPath: /etc/aes/tls
+  image:
+    tag: v0.2.0
+  secrets:
+    existingSecret: aes-prod-secrets
+
+config:
+  logLevel: warn
+  otlpEndpoint: otel-collector.observability.svc:4318
+
+infra:
+  enabled: false
+
+tls:
+  enabled: true
+  mountPath: /etc/aes/tls
+
+secrets:
+  existingSecret: aes-prod-secrets
+
+image:
+  tag: v0.2.0
+
+externalSecrets:
+  enabled: true
+
+ontology:
+  replicas: 2
+  hpa: { enabled: true, minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+
+repository:
+  replicas: 3
+  hpa: { enabled: true, minReplicas: 3, maxReplicas: 10, targetCPU: 70 }
+
+registry:
+  enabled: true
+  replicas: 2
+  hpa: { enabled: true, minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+
+admin:
+  enabled: true
+  replicas: 2

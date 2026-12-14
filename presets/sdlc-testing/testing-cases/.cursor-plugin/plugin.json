@@ -1,0 +1,8 @@
+{
+  "name": "testing-cases",
+  "version": "0.1.0",
+  "description": "Чек-листы, генерация и нормализация TC-*.md, качество кейсов, нумерация, выгрузка в Postman, смысловые дубли.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

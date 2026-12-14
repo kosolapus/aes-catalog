@@ -1,0 +1,19 @@
+---
+description: >-
+  Чек-листы CL-*.md как промежуточный или параллельный артефакт к TC — скиллы checklist-author,
+  checklist-quality-review, checklist-to-testcase; RTM REQ↔CL и планы из чек-листов
+alwaysApply: false
+---
+
+При запросах **чек-листа**, **CL-*.md**, **покрытия чек-листом**, **матрицы REQ и чек-листа**, **плана прогона по чек-листу**, **конвертации чек-листа в тест-кейсы**:
+
+1. Авторинг и формат: `.cursor/skills/checklist-author/SKILL.md`, команда `/checklist-author`.
+2. **После генерации CL или TC** (без отдельного «ревью»): обязательный пост-проход `.cursor/skills/artifact-semantic-dedup/SKILL.md` — смысловые дубли, расщепление absent/null/""/пробел, сверка HTTP-кодов с REQ; команда `/artifact-semantic-dedup`.
+3. Ревью качества: `.cursor/skills/checklist-quality-review/SKILL.md`, `/checklist-quality-review`.
+4. Матрица **REQ↔пункты CL:** `.cursor/skills/traceability-matrix/SKILL.md` (режим REQ↔CL, профиль `rtm-req-checklist-min`), `/traceability-matrix`.
+5. План из чек-листа: `.cursor/skills/test-plan-composer/SKILL.md` (раздел «Планы из чек-листов»).
+6. CL → TC: `.cursor/skills/checklist-to-testcase/SKILL.md`, `/checklist-to-testcase` (после конвертации снова **artifact-semantic-dedup** для TC).
+
+Правило **развилок:** POST/PUT/DELETE, разные роли или ожидаемые коды — **разные** будущие TC (см. `checklist-to-testcase`).
+
+Правило **перечислений:** режимы/статусы/типы **1–N** или списком в REQ/названии — в шагах CL/TC **каждый** вариант явно; см. `.cursor/rules/enumerated-coverage.mdc` и `artifact-semantic-dedup/enumerated-coverage.md`.

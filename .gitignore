@@ -1,0 +1,19 @@
+bin/
+coverage.out
+*.test
+.env
+.idea/
+.DS_Store
+dist/
+vendor/
+
+web/admin/.output/
+web/admin/.nuxt/
+web/admin/node_modules/
+
+__pycache__/
+*.pyc
+
+# local build and demo media
+/aes
+docs/demo/*.mp4

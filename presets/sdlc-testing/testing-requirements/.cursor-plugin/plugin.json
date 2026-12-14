@@ -1,0 +1,8 @@
+{
+  "name": "testing-requirements",
+  "version": "0.1.0",
+  "description": "Приоритет, нормализация и ревью REQ, затем зазор между требованиями и кодом без опоры на тест-кейсы.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

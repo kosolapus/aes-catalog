@@ -1,0 +1,20 @@
+---
+description: Прогон задачи — читать скилл task-run (plan → AT → heatmap → classic bugs)
+alwaysApply: false
+globs:
+  - "**/TC-TASK/**"
+  - "**/AT-TASK/**"
+  - "**/reports/прогоны/**"
+  - "**/heatmaps/heatmap-TASK-*"
+  - "**/.cursor/skills/task-run/**"
+  - "**/docs/qa/HOW-TO-harness-task-run.md"
+  - "**/scripts/task_run.py"
+---
+
+# Прогон задачи (classic)
+
+Запросы про **прогон TASK**, **`/task-run`**, запуск AT по задаче, heatmap `heatmap-TASK-*`: перед выполнением прочитай полный скилл:
+
+- `.cursor/skills/task-run/SKILL.md`
+
+Ручные кейсы (нет AT или «нет» в ревью AT) — всегда с жирным **ожидается ручное прохождение**. Баги AT → classic template + `bug-draft-from-failures`. После плана прогона и bug-drafts — RU-check (`.cursor/skills/ru-artifact-check/SKILL.md`).

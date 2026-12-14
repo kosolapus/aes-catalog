@@ -1,0 +1,14 @@
+---
+description: Стратегия автоматизации — ревью и quality gate по каталогу LLM/platform
+alwaysApply: true
+---
+
+При запросах **ревью стратегии автоматизации**, **automation strategy**, **quality gate автоматизации**, **оценки полноты стратегии автотестов** (в т.ч. LLM, релевантность, golden dataset):
+
+1. Каталог: `.cursor/skills/automation-strategy/criteria-catalog.md`.
+2. HOW-TO: `docs/qa/HOW-TO-harness-automation-strategy-review.md`.
+3. Скилл: `.cursor/skills/automation-strategy/SKILL.md`.
+4. Агент: `.cursor/agents/automation-strategy-reviewer.md`.
+5. Команда: `/automation-strategy-review` → `.cursor/commands/automation-strategy-review.md`.
+
+При **авторинге** новой стратегии автоматизации для LLM-платформы — опираться на тот же каталог и связку с тестовой стратегией (`test-strategy`, `alternative_testing_strategy.md`).

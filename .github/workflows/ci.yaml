@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: bufbuild/buf-setup-action@v1
+      - run: buf lint
+      - run: buf build
+      - name: Breaking-change check against main
+        if: github.event_name == 'pull_request'
+        run: buf breaking --against '.git#branch=origin/main'
+
+  admin-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/admin/pnpm-lock.yaml
+      - name: Install, lint, typecheck, build
+        working-directory: web/admin
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run build
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Unit + integration + contract tests with coverage gate
+        run: make coverage-gate
+      - name: Acceptance tests (compose smoke when enabled)
+        run: go test -race -count=1 ./tests/acceptance/...
+
+  compose-demo:
+    runs-on: ubuntu-latest
+    needs: [lint]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Compose demo startup
+        env:
+          AES_ACCEPTANCE_COMPOSE: "1"
+        run: go test -count=1 -timeout 20m -run TestComposeDemoStartup ./tests/acceptance/ -v
+
+  build:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: make build
+
+  helm-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Build chart dependencies
+        run: |
+          for svc in ontology repository registry; do
+            (cd deploy/helm/aes-platform/charts/$svc && helm dependency build)
+          done
+          helm dependency build deploy/helm/aes-platform
+      - run: helm lint deploy/helm/aes-platform
+      - name: Render environment overlays
+        run: |
+          helm template ci deploy/helm/aes-platform > /dev/null
+          for env in dev staging prod kind; do
+            if [ -f deploy/helm/aes-platform/values-$env.yaml ]; then
+              helm template ci deploy/helm/aes-platform \
+                -f deploy/helm/aes-platform/values-$env.yaml > /dev/null
+            fi
+          done
+
+  deploy-e2e:
+    runs-on: ubuntu-latest
+    needs: [helm-lint]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: azure/setup-helm@v4
+      - name: Create kind cluster
+        run: |
+          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64
+          chmod +x ./kind
+          sudo mv ./kind /usr/local/bin/kind
+          kind create cluster --name aes-e2e --wait 60s
+      - name: Install cert-manager
+        run: |
+          kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.14.5/cert-manager.yaml
+          kubectl wait --namespace cert-manager --for=condition=Available deployment/cert-manager --timeout=180s
+          kubectl wait --namespace cert-manager --for=condition=Available deployment/cert-manager-webhook --timeout=180s
+          kubectl wait --namespace cert-manager --for=condition=Available deployment/cert-manager-cainjector --timeout=180s
+      - name: Build and load images into kind
+        run: |
+          TAG="${{ github.sha }}"
+          REG=aes-local
+          for svc in ontology repository registry migrate; do
+            docker build --build-arg SERVICE=$svc -f deploy/docker/Dockerfile -t ${REG}/aes-${svc}:${TAG} .
+            kind load docker-image --name aes-e2e ${REG}/aes-${svc}:${TAG}
+          done
+      - name: Helm install (kind overlay)
+        run: |
+          TAG="${{ github.sha }}"
+          for svc in ontology repository registry; do
+            (cd deploy/helm/aes-platform/charts/$svc && helm dependency build)
+          done
+          helm dependency build deploy/helm/aes-platform
+          helm upgrade --install aes deploy/helm/aes-platform \
+            -f deploy/helm/aes-platform/values-dev.yaml \
+            -f deploy/helm/aes-platform/values-kind.yaml \
+            --set image.registry=aes-local \
+            --set image.tag=${TAG} \
+            --wait --timeout 15m
+          kubectl wait --for=condition=Ready certificate --all --timeout=5m || true
+      - name: TestHelmInstall smoke
+        env:
+          AES_KIND_TESTS: "1"
+          AES_KIND_HELM_RELEASE: aes
+        run: go test -count=1 -timeout 15m -run TestHelmInstall ./tests/deploy/ -v
+      - name: Helm upgrade rolling update
+        run: |
+          TAG="${{ github.sha }}-rollout"
+          BASE="${{ github.sha }}"
+          REG=aes-local
+          for svc in ontology repository registry migrate; do
+            docker tag ${REG}/aes-${svc}:${BASE} ${REG}/aes-${svc}:${TAG}
+            kind load docker-image --name aes-e2e ${REG}/aes-${svc}:${TAG}
+          done
+          helm upgrade aes deploy/helm/aes-platform \
+            -f deploy/helm/aes-platform/values-dev.yaml \
+            -f deploy/helm/aes-platform/values-kind.yaml \
+            --set image.registry=aes-local \
+            --set image.tag=${TAG} \
+            --wait --timeout 15m
+      - name: TestRollingUpdate
+        env:
+          AES_KIND_TESTS: "1"
+          AES_KIND_HELM_RELEASE: aes
+        run: go test -count=1 -timeout 15m -run TestRollingUpdate ./tests/deploy/ -v
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    strategy:
+      matrix:
+        service: [ontology, repository, registry, migrate]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          docker build --build-arg SERVICE=${{ matrix.service }} \
+            -f deploy/docker/Dockerfile -t aes-${{ matrix.service }}:${{ github.sha }} .
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: aes-${{ matrix.service }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+  docker-push:
+    runs-on: ubuntu-latest
+    needs: [docker-build, helm-lint]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      packages: write
+      contents: read
+    strategy:
+      matrix:
+        service: [ontology, repository, registry, migrate]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          IMAGE=ghcr.io/${{ github.repository_owner }}/aes-${{ matrix.service }}
+          docker build --build-arg SERVICE=${{ matrix.service }} \
+            -f deploy/docker/Dockerfile -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest

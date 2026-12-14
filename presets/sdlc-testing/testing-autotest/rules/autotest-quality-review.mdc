@@ -1,0 +1,13 @@
+---
+description: Ревью качества автотестов — skill autotest-quality-review и агент Autotest Quality Review
+alwaysApply: true
+---
+
+При запросах про **качество автотестов**, **ревью Playwright/API/unit тестов**, **flakiness**, **quality gate перед merge**, **аудит тестов после ИИ**, **плохие asserts**, **нестабильные тесты**:
+
+1. Читай и следуй `.cursor/skills/autotest-quality-review/SKILL.md`.
+2. Роль и поведение: `.cursor/agents/autotest-quality-reviewer.md`.
+3. Шпаргалка команды: `.cursor/commands/autotest-quality-review.md`.
+4. Для Playwright UI E2E используй чеклист и пороги из `.cursor/skills/autotest-quality-review/reference.md`.
+
+Требуемый формат результата: структурированный Markdown-отчёт (сводка, баллы по категориям, findings, артефакты); для оценок ниже среднего (`score_overall < 70`) или при `critical` — обязательно развёрнутый комментарий с причиной (`root_cause`) и конкретной рекомендацией по исправлению.

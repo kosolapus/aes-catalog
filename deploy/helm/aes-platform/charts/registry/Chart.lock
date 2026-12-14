@@ -1,0 +1,6 @@
+dependencies:
+- name: aes-common
+  repository: file://../../../aes-common
+  version: 0.1.0
+digest: sha256:698656947e39caee9e31a826f21cf1599162b57b8205bdc743864a18aad26065
+generated: "2026-07-03T12:03:13.688867+03:00"

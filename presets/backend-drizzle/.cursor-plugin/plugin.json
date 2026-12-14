@@ -1,0 +1,8 @@
+{
+  "name": "backend-drizzle",
+  "version": "0.1.0",
+  "description": "Backend harness atoms for Postgres + ORM + Drizzle: schema-first DB work and migrations only via a project script that wraps drizzle-kit generate.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

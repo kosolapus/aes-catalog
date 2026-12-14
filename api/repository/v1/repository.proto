@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package repository.v1;
+
+import "events/v1/artifact.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// RepositoryService is the artifact read and write API. Admin and agent
+// mutations call the write RPCs directly; no event bus is required.
+// REST API is generated via grpc-gateway.
+service RepositoryService {
+  rpc GetArtifact(GetArtifactRequest) returns (GetArtifactResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts/{id}"};
+  }
+  rpc ListArtifacts(ListArtifactsRequest) returns (ListArtifactsResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts"};
+  }
+  rpc SearchByEmbedding(SearchByEmbeddingRequest) returns (SearchByEmbeddingResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/artifacts:search"
+      body: "*"
+    };
+  }
+  rpc GetVersionHistory(GetVersionHistoryRequest) returns (GetVersionHistoryResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts/{artifact_id}/versions"};
+  }
+  rpc GetArtifactProvenance(GetArtifactProvenanceRequest) returns (GetArtifactProvenanceResponse) {
+    option (google.api.http) = {get: "/api/v1/artifacts/{id}/provenance"};
+  }
+  rpc ReindexEmbeddings(ReindexEmbeddingsRequest) returns (ReindexEmbeddingsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/artifacts:reindex-embeddings"
+      body: "*"
+    };
+  }
+  rpc UpsertArtifact(UpsertArtifactRequest) returns (UpsertArtifactResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/artifacts"
+      body: "*"
+    };
+  }
+  rpc TransitionArtifactStatus(TransitionArtifactStatusRequest) returns (TransitionArtifactStatusResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/artifacts/{artifact_id}/status"
+      body: "*"
+    };
+  }
+  rpc UpdateArtifactOntologyRefs(UpdateArtifactOntologyRefsRequest) returns (UpdateArtifactOntologyRefsResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/artifacts/{artifact_id}/ontology-refs"
+      body: "*"
+    };
+  }
+}
+
+message ArtifactMetrics {
+  int64 usage_count = 1;
+  double success_rate = 2;
+  int64 avg_latency_ms = 3;
+}
+
+message Artifact {
+  string id = 1;
+  events.v1.ArtifactType type = 2;
+  events.v1.ArtifactStatus status = 3;
+  events.v1.RiskLevel risk_level = 4;
+  string version = 5;
+  string content_hash = 6;
+  string name = 7;
+  string description = 8;
+  repeated string ontology_refs = 9;
+  google.protobuf.Struct parameters_schema = 10;
+  events.v1.Provenance provenance = 11;
+  ArtifactMetrics metrics = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  google.protobuf.Struct content = 15;
+}
+
+message GetArtifactRequest {
+  string id = 1;
+}
+
+message GetArtifactResponse {
+  Artifact artifact = 1;
+}
+
+message ListArtifactsRequest {
+  events.v1.ArtifactStatus status = 1;
+  events.v1.ArtifactType type = 2;
+  string ontology_ref = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+  string name = 6;
+  string catalog_kind = 7;
+}
+
+message ListArtifactsResponse {
+  repeated Artifact artifacts = 1;
+  string next_page_token = 2;
+}
+
+message SearchByEmbeddingRequest {
+  repeated float embedding = 1;
+  int32 top_k = 2;
+  double min_similarity = 3;
+  events.v1.ArtifactStatus status_filter = 4;
+}
+
+message SearchResult {
+  Artifact artifact = 1;
+  double similarity = 2;
+}
+
+message SearchByEmbeddingResponse {
+  repeated SearchResult results = 1;
+}
+
+message GetVersionHistoryRequest {
+  string artifact_id = 1;
+}
+
+message ArtifactVersion {
+  string version = 1;
+  string content_hash = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message GetVersionHistoryResponse {
+  repeated ArtifactVersion versions = 1;
+}
+
+message ResolvedParentArtifact {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  string status = 4;
+  string version = 5;
+}
+
+message ResolvedSourceSession {
+  string session_id = 1;
+  string agent_id = 2;
+  google.protobuf.Timestamp started_at = 3;
+}
+
+message GetArtifactProvenanceRequest {
+  string id = 1;
+}
+
+message GetArtifactProvenanceResponse {
+  string artifact_id = 1;
+  string created_by = 2;
+  repeated ResolvedParentArtifact parents = 3;
+  repeated ResolvedSourceSession source_sessions = 4;
+  repeated events.v1.PromotionRecord promotion_chain = 5;
+}
+
+message ReindexEmbeddingsRequest {
+  int32 batch_size = 1;
+}
+
+message ReindexEmbeddingsResponse {
+  int32 reindexed = 1;
+}
+
+message UpsertArtifactRequest {
+  Artifact artifact = 1;
+  bool refresh_metadata = 2;
+  // Semver component to bump when content changes: patch | minor (default) | major.
+  string bump = 3;
+  // Optimistic concurrency: the content_hash the caller last saw. When set
+  // and different from the stored hash the write fails with ABORTED (HTTP 409).
+  // The HTTP `If-Match` header is honoured as an alias.
+  string if_match = 4;
+}
+
+message UpsertArtifactResponse {
+  Artifact artifact = 1;
+}
+
+message TransitionArtifactStatusRequest {
+  string artifact_id = 1;
+  // Alias accepted by Admin BFF: target_status (also to_status in clients).
+  string target_status = 2;
+  string actor = 3;
+  string reason = 4;
+  string to_status = 5;
+}
+
+message TransitionArtifactStatusResponse {
+  bool accepted = 1;
+}
+
+message UpdateArtifactOntologyRefsRequest {
+  string artifact_id = 1;
+  repeated string ontology_refs = 2;
+  string actor = 3;
+  string reason = 4;
+}
+
+message UpdateArtifactOntologyRefsResponse {
+  bool accepted = 1;
+}

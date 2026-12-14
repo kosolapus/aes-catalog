@@ -1,0 +1,8 @@
+{
+  "name": "testing-language",
+  "version": "0.1.0",
+  "description": "Проверка русского языка в Markdown-артефактах QA (ревью, TC, матрицы, планы, черновики багов).",
+  "author": {
+    "name": "AES catalog"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "arms": [
+    {
+      "arm": "baseline",
+      "meanPassRate": 0.85,
+      "meanAvgToolCalls": 3.2,
+      "runCount": 5,
+      "meanTokens": { "input": 900, "output": 450 }
+    },
+    {
+      "arm": "evolved",
+      "meanPassRate": 0.72,
+      "meanAvgToolCalls": 2.8,
+      "runCount": 5,
+      "meanTokens": { "input": 800, "output": 400 }
+    }
+  ]
+}

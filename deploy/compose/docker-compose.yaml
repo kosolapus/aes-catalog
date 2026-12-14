@@ -1,0 +1,114 @@
+name: aes
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks: [aes]
+
+services:
+  postgres:
+    <<: *service-defaults
+    image: pgvector/pgvector:pg16
+    profiles: [infra, dev, demo]
+    ports:
+      # Host 5432 is often taken by other local Postgres; map AES on 5433.
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: aes
+      POSTGRES_PASSWORD: aes
+      POSTGRES_DB: aes
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aes -d aes"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    <<: *service-defaults
+    restart: "no"
+    profiles: [dev, demo]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args: { SERVICE: migrate }
+    environment:
+      AES_MIGRATE_PG_DSN: postgres://aes:aes@postgres:5432/aes?sslmode=disable
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  ontology:
+    <<: *service-defaults
+    profiles: [dev, demo]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args: { SERVICE: ontology }
+    environment: &common-env
+      AES_LOG_LEVEL: debug
+      AES_PG_DSN: postgres://aes:aes@postgres:5432/aes?sslmode=disable
+    ports: ["8081:8080", "9091:9090", "8181:8081"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck: &svc-healthcheck
+      test: ["CMD", "/app/service", "-healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  repository:
+    <<: *service-defaults
+    profiles: [dev, demo]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args: { SERVICE: repository }
+    environment:
+      <<: *common-env
+      # MCP for coding agents: http://localhost:8090/mcp, Authorization: Bearer <token>
+      AES_REPOSITORY_MCP_TOKEN: ${AES_MCP_TOKEN:-aes-dev}
+      AES_REPOSITORY_ONTOLOGY_URL: http://ontology:8081
+    ports: ["8082:8080", "9095:9090", "8182:8081", "8090:8081"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck: *svc-healthcheck
+
+  registry:
+    <<: *service-defaults
+    profiles: [dev, demo]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args: { SERVICE: registry }
+    environment: *common-env
+    ports: ["8086:8080", "9096:9090", "8186:8081"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck: *svc-healthcheck
+
+  admin:
+    <<: *service-defaults
+    profiles: [dev, demo]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.admin
+    environment:
+      NUXT_AES_ONTOLOGY_URL: http://ontology:8081
+      NUXT_AES_REPOSITORY_URL: http://repository:8081
+      NUXT_AES_REGISTRY_URL: http://registry:8081
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports: ["3001:3000"]
+    depends_on:
+      ontology: { condition: service_healthy }
+      repository: { condition: service_healthy }
+      registry: { condition: service_healthy }
+
+networks:
+  aes:
+
+volumes:
+  pgdata:

@@ -1,0 +1,8 @@
+{
+  "name": "testing-bind-testops",
+  "version": "0.1.0",
+  "description": "Синхронизация Markdown-кейсов с TestOps. Ставится на проект, где TMS подключён, и не входит в роль по умолчанию.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

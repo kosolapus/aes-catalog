@@ -1,0 +1,40 @@
+{
+  "title": "AES / Kafka Health",
+  "uid": "aes-kafka",
+  "tags": ["aes"],
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Messages produced /s by topic",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(aes_kafka_messages_produced_total[5m])) by (topic)", "legendFormat": "{{topic}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Consumer lag by group",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(aes_kafka_consumer_lag) by (group)", "legendFormat": "{{group}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "DLQ messages /h by topic",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(increase(aes_kafka_dlq_messages_total[1h])) by (topic)", "legendFormat": "{{topic}}", "refId": "A" }
+      ]
+    }
+  ]
+}

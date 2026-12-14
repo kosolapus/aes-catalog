@@ -1,0 +1,22 @@
+---
+description: Backend database access — DSN, apply migrations, no ad-hoc DDL
+globs: "**/{drizzle*,**/migrations/**,**/schema/**,**/repositories/**}"
+alwaysApply: false
+---
+
+# Backend · работа с БД
+
+## Источник истины
+
+- Схема живёт в коде ORM (TypeScript), не в разовых SQL-файлах в чате.
+- Изменения структуры таблиц идут через **миграции**, не через `psql` / Adminer «на лету» в shared-dev, если задача — продуктовый changeset.
+
+## Подключение
+
+- DSN из env (`DATABASE_URL` или `POSTGRES_*`). Не печатать пароли в лог и в чат.
+- Перед apply проверить, что целевая БД — локальная/стенд из задачи, не prod без runbook.
+
+## Применение
+
+- Apply — только проектным скриптом (часто обёртка над `drizzle-kit migrate`).
+- После apply убедиться, что сервис, который падал на отсутствующих таблицах, перезапущен при необходимости.

@@ -1,0 +1,21 @@
+# Dev override: source volume mounts + air hot-reload for gateway (ADR-007, PLAN M1-1).
+# Usage:
+#   docker compose -f deploy/compose/docker-compose.yaml \
+#     -f deploy/compose/docker-compose.dev.yaml --profile dev up
+name: aes
+
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.dev
+    volumes:
+      - ../../:/src:cached
+      - go-mod-cache:/go/pkg/mod
+    working_dir: /src
+    command: ["air", "-c", "deploy/docker/air.gateway.toml"]
+    environment:
+      AES_LOG_LEVEL: debug
+
+volumes:
+  go-mod-cache:

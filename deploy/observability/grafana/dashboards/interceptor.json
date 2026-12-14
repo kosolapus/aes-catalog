@@ -1,0 +1,50 @@
+{
+  "title": "AES / Interceptor",
+  "uid": "aes-interceptor",
+  "tags": ["aes"],
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Trace events consumed /s",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(aes_kafka_messages_consumed_total{group=\"aes-interceptor-traces\"}[5m]))", "legendFormat": "consumed/s", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Consumer lag",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(aes_kafka_consumer_lag{group=\"aes-interceptor-traces\"})", "legendFormat": "lag", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Candidates published /h",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(increase(aes_interceptor_candidates_published_total[1h]))", "legendFormat": "candidates/h", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Dedup rejections /h",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(increase(aes_interceptor_candidates_deduplicated_total[1h]))", "legendFormat": "deduped/h", "refId": "A" }
+      ]
+    }
+  ]
+}

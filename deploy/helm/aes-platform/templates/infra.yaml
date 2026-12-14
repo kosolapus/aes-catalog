@@ -1,0 +1,46 @@
+{{- if .Values.infra.enabled }}
+{{/*
+Dev/demo-only in-cluster Postgres. Staging/prod should use managed PG.
+*/}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aes-postgres
+  labels: { app.kubernetes.io/name: aes-postgres }
+spec:
+  serviceName: aes-postgres
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: aes-postgres }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: aes-postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.infra.postgresImage }}
+          ports: [{ containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_USER, value: aes }
+            - { name: POSTGRES_PASSWORD, value: aes }
+            - { name: POSTGRES_DB, value: aes }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+          readinessProbe:
+            exec: { command: [pg_isready, -U, aes, -d, aes] }
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.infra.storage.postgresSize }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aes-postgres
+spec:
+  selector: { app.kubernetes.io/name: aes-postgres }
+  ports: [{ port: 5432 }]
+{{- end }}

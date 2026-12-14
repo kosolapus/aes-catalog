@@ -1,0 +1,8 @@
+{
+  "name": "testing-ingest",
+  "version": "0.1.0",
+  "description": "Перевод docx и xlsx в Markdown, чтобы требования можно было разобрать и задиффить.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

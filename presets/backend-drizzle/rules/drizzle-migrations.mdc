@@ -1,0 +1,38 @@
+---
+description: Drizzle migrations — generate only from schema via project drizzle-kit script
+globs: "**/{drizzle.config.*,**/drizzle/**,**/out/*.sql,package.json}"
+alwaysApply: false
+---
+
+# Drizzle · генерация миграций
+
+## Жёсткое правило
+
+Каждая новая миграция **строится из текущей TypeScript-схемы** проектным скриптом, в основе которого — **drizzle-kit** (`generate` / эквивалент kit).
+
+- **Запрещено** писать или править SQL миграций вручную «с нуля» (включая копипаст DDL в новый файл и правку `meta/_journal.json` руками).
+- **Разрешено** менять имена npm/make-скриптов в репозитории; ядро генерации остаётся `drizzle-kit`.
+
+## Рабочий цикл
+
+1. Изменить схему в каталоге schema (источник истины).
+2. Запустить **generate-скрипт** проекта (примеры имён: `npm run sc:g`, `pnpm db:generate`, `make drizzle-generate`) — он должен вызывать `drizzle-kit generate` (или обёртку вокруг него).
+3. Проверить появившийся SQL и запись в journal/snapshot, которые создал kit.
+4. Применить **apply-скриптом** проекта (`migrate` / `sc:m` / аналог).
+5. Закоммитить схему + сгенерированные артефакты kit вместе.
+
+## Если generate «пустой» или конфликт
+
+- Убедиться, что `drizzle.config` указывает на актуальный `schema` и `out`.
+- Не чинить журнал вручную, пока не исчерпан путь «схема → drizzle-kit generate».
+- Custom SQL внутри уже сгенерированного файла — только если kit не выражает операцию и это согласовано в задаче; предпочтительно выразить через схему.
+
+## Примеры (имена скриптов могут отличаться)
+
+```bash
+# generate из схемы
+npm run sc:g          # → drizzle-kit generate
+
+# apply
+npm run sc:m          # → drizzle-kit migrate (+ обёртка репо)
+```

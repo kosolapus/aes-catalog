@@ -1,0 +1,38 @@
+# Одноразовый контейнер с Playwright для проверки удалённого стенда.
+# Учётные данные стенда приходят только из tools/.env (общий env-файл харнесса,
+# HARNESS_ENV_FILE переопределяет путь); на хост попадают лишь артефакты
+# прогона (results.json, видео, трейсы).
+#
+#   HARNESS_ENV_FILE=$PWD/tools/.env \
+#   RUN_DIR=$PWD/artifacts/stand-tester/KEY-1 \
+#   docker compose -f docker-compose.yml run --rm stand-tester
+services:
+  stand-tester:
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:-1.54.1}-noble
+    env_file:
+      - ${HARNESS_ENV_FILE:-../../../tools/.env}
+    environment:
+      PLAYWRIGHT_VERSION: ${PLAYWRIGHT_VERSION:-1.54.1}
+      STAND_GREP: ${STAND_GREP:-}
+      CI: "1"
+    working_dir: /run/stand
+    volumes:
+      - ${RUN_DIR:?set RUN_DIR}:/run/stand
+      - stand-tester-npm:/root/.npm
+    ipc: host
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        if [ ! -d node_modules/@playwright/test ]; then
+          [ -f package.json ] || printf '{"name":"stand-run","private":true}' > package.json
+          npm install --no-audit --no-fund --silent "@playwright/test@$${PLAYWRIGHT_VERSION}"
+        fi
+        if [ -n "$${STAND_GREP}" ]; then
+          npx playwright test --config playwright.config.ts --grep "$${STAND_GREP}" || true
+        else
+          npx playwright test --config playwright.config.ts || true
+        fi
+volumes:
+  stand-tester-npm:

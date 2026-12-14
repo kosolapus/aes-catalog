@@ -1,0 +1,7 @@
+---
+description: Хитмап матрицы Playwright — следовать skill playwright-heatmap
+globs: playwright/scripts/generate-heatmap.mjs
+alwaysApply: false
+---
+
+При правках генератора хитмапа, обсуждении отчёта матрицы или запросах «пересобери хитмап» читай и соблюдай `.cursor/skills/playwright-heatmap/SKILL.md`. Связанный раннер — `playwright/tests/tc-matrix.spec.ts` (api-capture в `finally`).

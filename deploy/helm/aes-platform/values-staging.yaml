@@ -1,0 +1,51 @@
+# Staging overlay: external Postgres, moderate scaling, info logging.
+global:
+  config:
+    logLevel: info
+    otlpEndpoint: otel-collector.staging.svc:4318
+  tls:
+    enabled: true
+    mountPath: /etc/aes/tls
+  image:
+    tag: latest
+  secrets:
+    existingSecret: aes-staging-secrets
+
+config:
+  logLevel: info
+  otlpEndpoint: otel-collector.staging.svc:4318
+
+auth:
+  oidc:
+    issuer: https://keycloak.staging.aes.local/realms/aes
+    audience: aes-platform
+
+infra:
+  enabled: false
+
+tls:
+  enabled: true
+  mountPath: /etc/aes/tls
+
+secrets:
+  existingSecret: aes-staging-secrets
+
+image:
+  tag: latest
+
+ontology:
+  replicas: 1
+  hpa: { enabled: false }
+
+repository:
+  replicas: 2
+  hpa: { enabled: false }
+
+registry:
+  enabled: true
+  replicas: 1
+  hpa: { enabled: false }
+
+admin:
+  enabled: true
+  replicas: 1

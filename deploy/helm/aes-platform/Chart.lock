@@ -1,0 +1,12 @@
+dependencies:
+- name: ontology
+  repository: ""
+  version: 0.1.0
+- name: repository
+  repository: ""
+  version: 0.1.0
+- name: registry
+  repository: ""
+  version: 0.1.0
+digest: sha256:e383bfd45ca4c71f1a4eede6e28a2feef8bbbb758e5037da45fe1fd35a273023
+generated: "2026-09-16T13:24:47.284461+03:00"

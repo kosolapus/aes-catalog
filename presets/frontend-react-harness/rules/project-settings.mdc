@@ -1,0 +1,116 @@
+---
+description: Настройки проекта — стек и версии, линтеры и гейты, репозиторий, Jira, стенд, правила ревью. Единственное место с проектно-специфичными значениями; остальные правила и навыки ссылаются сюда.
+alwaysApply: true
+---
+
+# Настройки проекта
+
+Проектно-специфичные значения приходят из `variables:` в `.aes/project.yaml`
+проекта (`aes sync` подставляет `${project.*}`). Проект: `${project.name}`,
+стек: `${project.stack}`. Остальные правила и навыки ссылаются сюда.
+
+## Стек и версии
+
+| Компонент | Версия / выбор | Правило |
+| --- | --- | --- |
+| React | 19 | функциональные компоненты, хуки |
+| TypeScript | 6.x (`strict: true`) | **не поднимать до 7.x отдельной правкой** — ломает dependency-cruiser (разбирает 0 модулей и молчит) |
+| Роутер | React Router 7, Framework Mode, `ssr: false` | статический артефакт (ADR-TB-0004) |
+| Сборка | Vite 8, Nx 23 | `@react-router/node`, `isbot` остаются в `dependencies` |
+| Данные | TanStack Query 5, Zod 4 | схема на каждой границе сети |
+| Стили | SCSS-модули + токены UI-kit `@bridge-token-kit/react` | без Tailwind и CSS-in-JS |
+| Тесты | Vitest 5, Playwright, MSW 2 | см. `rules/coding.mdc` § Тесты |
+| Линт/формат | Biome 2 | ESLint, Prettier, Oxlint — не ставить |
+| Архитектура | dependency-cruiser (`tools/dependency-cruiser/fsd-rules.mjs`) | правила FSD, см. `rules/coding.mdc` |
+
+Обновление любой строки таблицы — отдельная задача и отдельный MR, не попутная
+правка.
+
+## Гейты (детерминированная часть CI)
+
+```bash
+npm run lint:fix && npm run lint     # Biome
+npm run check                        # lint → styles:types → tokens → structure → typecheck → unit → architecture → build
+npm run check -- --affected          # только затронутые проекты
+npm run test:e2e                     # Playwright, если затронуты e2e
+npx nx run <app>:architecture        # печатает, сколько модулей проверено — должно быть > 0
+```
+
+Сверх `npm run check` в CI есть SCA, e2e и Sonar — локально они не
+заменяются. Генерируемые файлы (`*.module.scss.d.ts`) обновляются
+`npm run styles:types`, руками не правятся.
+
+## Репозиторий и ветки
+
+| Параметр | Значение |
+| --- | --- |
+| Хостинг | GitLab (`GITLAB_URL`, `GITLAB_PROJECT` в `tools/.env`) |
+| Инструменты | `tools/git-branch.mjs`, `tools/git-push.mjs`, `tools/gitlab-mr-create.mjs`, `tools/gitlab-mr-comment.mjs`, `tools/gitlab-mr-close.mjs` — по одной команде на действие, `node tools/<имя>.mjs --help` не нужен: контракт в шапке файла |
+| Базовая ветка | `main` (`GITLAB_DEFAULT_BRANCH`); защищённые — `GITLAB_PROTECTED_BRANCHES`, merge делает Maintainer |
+| Ветка задачи | `feature/<KEY>-<slug>` от свежего `origin/main` (`git-branch --create-for <KEY> --slug …`); `fix/`, `chore/` — по типу задачи |
+| Merge request | заголовок и описание — `rules/merge-request.mdc`; `Draft:` пока гейты красные |
+| Merge | только человеком, после approve ревьюера; агент не мёржит и не делает force push |
+
+## Jira
+
+| Параметр | Значение |
+| --- | --- |
+| Инстанс | `JIRA_URL` в `tools/.env`; Server/DC — `JIRA_TOKEN` (PAT), Cloud — `JIRA_USER` + `JIRA_TOKEN`, `JIRA_API_VERSION=3` |
+| Проект | `JIRA_PROJECT` (ключ) — фильтр для `jira-my-issues` |
+| Инструменты | `tools/jira-my-issues.mjs`, `tools/jira-issue.mjs`, `tools/jira-comment.mjs`, `tools/jira-transition.mjs` |
+| Тип подзадачи | `Sub-task` (id уточнять через API, не зашивать) |
+| Ключ проекта | `${project.jira_key}` — префикс веток и заголовков MR |
+| Префикс FE-подзадач | `[FE] …`; `[BE]`/`[QA]` — не фронтенд |
+| Переходы | `In Progress` при взятии, `Review` после MR — `jira-transition --to "<статус>"` (ищет переход по имени, `--list` показывает доступные) |
+| **Поля задачи** | `JIRA_FIELDS` в `tools/.env` (по умолчанию `summary,status,issuetype,priority,assignee,reporter,parent,subtasks,description,fixVersions,issuelinks,attachment,labels,updated`); `jira-issue --comments --links` добавляет комментарии и ссылки на MR |
+| Язык комментариев | русский |
+
+Список полей — контракт между харнессом и Jira: расширяйте его в `tools/.env`
+(`JIRA_FIELDS`), а не в навыках.
+
+## Стенд
+
+| Параметр | Значение |
+| --- | --- |
+| Тестовый стенд | `STAND_URL` из `tools/.env` (например `https://<app>.dev.example.com`) |
+| Учётные данные | `STAND_USER`, `STAND_PASSWORD` в `tools/.env`; в задачу и чат не попадают |
+| Проверка | `node tools/stand-health.mjs` — код ответа и наличие ключей, без значений |
+| Исполнение | контейнер `stand-tester` (Playwright); хостовый браузер на стенд не ходит |
+| Viewport по умолчанию | `1366x768` |
+
+## Ревью
+
+| Параметр | Значение |
+| --- | --- |
+| Кто | субагент `sdlc-reviewer` в отдельной сессии, без доступа к рассуждениям автора |
+| Вход | ключ задачи, `.agent-task/<KEY>/context.md`, диапазон `origin/main...HEAD` |
+| Итерации | не больше 3 на один MR; после третьей без approve — стоп, к пользователю |
+| Обязательно | комментарии к строкам diff в MR через `gitlab-mr-comment --path --line` и итоговый вердикт (`rules/review.mdc`) |
+| Не ревьюится | то, что ловят Biome и гейты, если они зелёные |
+
+## Секреты интеграций
+
+Единственный файл — `tools/.env` (копия `tools/env.example`, `chmod 600`).
+Его читают только инструменты `tools/*.mjs` и контейнер `stand-tester`;
+агент, чат, `context.md` и коммиты значений не содержат. `tools/.env`
+и любые `.env*` **в репозиторий не попадают** (`rules/commits.mdc`),
+в `.gitignore` проекта должна быть строка `tools/.env`.
+
+```dotenv
+GITLAB_URL=https://git.example.com
+GITLAB_TOKEN=glpat-…                  # scope: api
+GITLAB_PROJECT=group/repo
+GITLAB_DEFAULT_BRANCH=main
+GITLAB_PROTECTED_BRANCHES=main,dev,master
+
+JIRA_URL=https://jira.example.com
+JIRA_TOKEN=…                          # PAT (Server/DC); Cloud — вместе с JIRA_USER
+JIRA_USER=                            # только Cloud
+JIRA_PROJECT=PROJ
+JIRA_FIELDS=summary,status,issuetype,…
+JIRA_API_VERSION=2
+
+STAND_URL=https://app.dev.example.com
+STAND_USER=…
+STAND_PASSWORD=…
+```

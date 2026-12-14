@@ -1,0 +1,29 @@
+{
+  "artifact": {
+    "id": "44444444-4444-4444-4444-444444444401",
+    "name": "pkg-demo",
+    "type": "ARTIFACT_TYPE_PACKAGE",
+    "status": "ARTIFACT_STATUS_APPROVED",
+    "version": "0.1.0",
+    "description": "Demo package",
+    "ontology_refs": ["domain.web"],
+    "content": {
+      "catalog_kind": "package",
+      "changelog": "initial pins",
+      "pins": [
+        { "kind": "skill", "id": "demo-skill", "version": "0.1.0" },
+        { "kind": "rule", "id": "demo-rule", "version": "1.0.0" }
+      ]
+    }
+  },
+  "versions": {
+    "versions": [
+      {
+        "version": "0.1.0",
+        "contentHash": "pkghash",
+        "createdAt": "2026-09-16T12:00:00Z"
+      }
+    ]
+  },
+  "provenance": null
+}

@@ -1,0 +1,564 @@
+openapi: 3.0.3
+info:
+  title: AES Admin API
+  version: 1.0.0
+  description: REST endpoints consumed by the AES Admin UI (grpc-gateway).
+servers:
+  - url: http://localhost:8182
+    description: Repository
+  - url: http://localhost:8081
+    description: Ontology
+  - url: http://localhost:8185
+    description: Validation + Audit REST
+  - url: http://localhost:8186
+    description: Tool Registry
+  - url: http://localhost:8187
+    description: Telemetry
+paths:
+  /api/v1/artifacts:
+    get:
+      summary: List artifacts
+      tags: [Artifacts]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Artifact list
+    post:
+      summary: Create or update an artifact (upsert)
+      description: |
+        Without `id` creates a draft at `version` (default `0.1.0`). With `id`
+        and changed content, bumps the semver component named by `bump`
+        (default `minor`). `ifMatch` is optimistic concurrency: when set and
+        different from the stored `contentHash`, the write is refused with 409
+        and the caller must reload before retrying.
+      tags: [Artifacts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [artifact]
+              properties:
+                artifact: { type: object }
+                refreshMetadata: { type: boolean }
+                bump: { type: string, enum: [patch, minor, major], default: minor }
+                ifMatch:
+                  type: string
+                  description: Expected current contentHash of the artifact
+      responses:
+        '200':
+          description: Saved artifact
+        '409':
+          description: ifMatch did not match the stored contentHash
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/artifacts/{id}:
+    get:
+      summary: Get artifact
+      tags: [Artifacts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Artifact
+  /api/v1/artifacts/{id}/export:
+    get:
+      summary: Export an approved package as a harness bundle
+      description: |
+        Resolves the package pins into approved atoms and renders them for a
+        harness target. `cursor-plugin` (default) produces a Cursor plugin
+        directory (`.cursor-plugin/plugin.json`, `rules/`, `skills/`,
+        `agents/`, `commands/`, `mcp.json`); `cursor` produces the legacy
+        workspace layout (`.cursor/**`). Every bundle carries `harness.lock`
+        with the package pin, digest, and per-atom source IDs.
+      tags: [Packages]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: target
+          in: query
+          schema: { type: string, enum: [cursor-plugin, cursor], default: cursor-plugin }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, zip], default: json }
+      responses:
+        '200':
+          description: Bundle
+          headers:
+            Content-Disposition:
+              description: RFC 6266 attachment filename (zip only)
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExportBundle' }
+            application/zip:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          description: Package does not resolve (draft pin, unsupported target)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/export:
+    get:
+      summary: Export every approved package tagged with an ontology ref
+      description: |
+        Marketplace export (Cursor multi-plugin repository): one `<name>/`
+        plugin directory per package plus `.cursor-plugin/marketplace.json`. Used to install a whole role
+        (e.g. `role.ai-sdlc`) at once.
+      tags: [Packages]
+      parameters:
+        - name: ref
+          in: query
+          required: true
+          schema: { type: string }
+          example: role.ai-sdlc
+        - name: target
+          in: query
+          schema: { type: string, enum: [cursor-plugin, cursor], default: cursor-plugin }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, zip], default: json }
+      responses:
+        '200':
+          description: Multi-package bundle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExportBundle' }
+            application/zip:
+              schema: { type: string, format: binary }
+        '404':
+          description: No approved package carries the ref
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/artifacts/{id}/feedback:
+    get:
+      summary: Rating summary, own rating and comments for an atom
+      tags: [Feedback]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: Artifact id or name }
+        - { name: actor, in: query, schema: { type: string }, description: Returns this actor's own rating as `rating.mine` }
+      responses:
+        '200':
+          description: Feedback
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Feedback' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/artifacts/{id}/rating:
+    put:
+      summary: Rate an atom 1..5 (one score per actor, upserted)
+      tags: [Feedback]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actor, score]
+              properties:
+                actor: { type: string }
+                score: { type: integer, minimum: 1, maximum: 5 }
+                note: { type: string }
+      responses:
+        '200':
+          description: Aggregate after the vote
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RatingSummary' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /api/v1/artifacts/{id}/comments:
+    get:
+      summary: Comments on an atom
+      tags: [Feedback]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+    post:
+      summary: Comment on an atom (pinned to a version)
+      tags: [Feedback]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actor, body]
+              properties:
+                actor: { type: string }
+                version: { type: string, description: Defaults to the artifact's current version }
+                body: { type: string }
+      responses:
+        '201':
+          description: Stored comment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /mcp:
+    post:
+      summary: Model Context Protocol endpoint for coding agents (Streamable HTTP)
+      description: |
+        Requires `Authorization: Bearer <AES_REPOSITORY_MCP_TOKEN>`; 503 when the
+        token is unset. Tools: `catalog_search`, `artifact_get`, `package_assess`
+        (applicability card for a package or a subset of atoms), `package_add_pins`,
+        `package_update_pin`, `package_remove_pins`, `artifact_create`,
+        `artifact_update`, `artifact_rate`, `artifact_comment`. Every write lands
+        as a draft version; operators approve in Admin.
+      tags: [MCP]
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: JSON-RPC response or event stream }
+        '401': { description: Missing or wrong bearer token }
+        '503': { description: Endpoint disabled (no token configured) }
+  /api/v1/import:
+    post:
+      summary: Import a harness archive into the catalog
+      description: |
+        Accepts a zip in Cursor plugin, multi-plugin marketplace, or workspace
+        (`.cursor/**`) layout. Each component becomes a catalog atom (rules,
+        skills, agents/commands → prompts, mcp servers → tools); each plugin
+        becomes a draft package pinning them. Existing atoms with identical
+        content are left unchanged; changed atoms get a minor version bump and
+        return to draft for review. `dry_run=true` returns the same report
+        without writing.
+      tags: [Packages]
+      parameters:
+        - name: dry_run
+          in: query
+          schema: { type: boolean, default: false }
+        - name: prefix
+          in: query
+          description: Prepended to every imported artifact name (namespacing)
+          schema: { type: string }
+        - name: package
+          in: query
+          description: Override the package name for single-plugin archives
+          schema: { type: string }
+        - name: refs
+          in: query
+          description: Comma-separated ontology refs applied to created packages
+          schema: { type: string }
+          example: role.ai-sdlc,source.dsc
+        - name: actor
+          in: query
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+          application/zip:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: Report (dry run, or nothing created)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportReport' }
+        '201':
+          description: Report; at least one artifact was created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportReport' }
+        '400':
+          description: Missing or unreadable archive
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: Archive parsed but is not a valid harness layout
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/artifacts/{artifact_id}/versions:
+    get:
+      summary: Version history
+      tags: [Artifacts]
+      parameters:
+        - name: artifact_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Versions
+  /api/v1/ontology/entity-types:
+    get:
+      summary: List entity types
+      tags: [Ontology]
+      responses:
+        '200':
+          description: Entity types
+    post:
+      summary: Create entity type
+      tags: [Ontology]
+      responses:
+        '200':
+          description: Created
+  /api/v1/reviews:
+    get:
+      summary: List pending reviews
+      tags: [Reviews]
+      responses:
+        '200':
+          description: Review queue
+  /api/v1/reviews/{review_id}:
+    get:
+      summary: Get review card
+      tags: [Reviews]
+      parameters:
+        - name: review_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Review card
+  /api/v1/reviews/{review_id}/verdict:
+    post:
+      summary: Submit verdict
+      tags: [Reviews]
+      parameters:
+        - name: review_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Accepted
+  /api/v1/audit/events:
+    get:
+      summary: List audit events
+      tags: [Audit]
+      responses:
+        '200':
+          description: Audit log
+  /api/v1/tool-sources:
+    get:
+      summary: List tool sources
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Sources
+    post:
+      summary: Create tool source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Created
+  /api/v1/tool-sources/{id}:
+    get:
+      summary: Get tool source
+      tags: [ToolSources]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Source
+    put:
+      summary: Update tool source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Updated
+    delete:
+      summary: Delete tool source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Deleted
+  /api/v1/tool-sources/{id}:sync:
+    post:
+      summary: Sync tools from source
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Sync result
+  /api/v1/tool-sources/{source_id}/tools:
+    get:
+      summary: List cached federated tools
+      tags: [ToolSources]
+      responses:
+        '200':
+          description: Cached tools
+  /api/v1/sessions:
+    get:
+      summary: List MCP sessions
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: Session list
+  /api/v1/sessions/{session_id}:
+    get:
+      summary: Get session summary
+      tags: [Telemetry]
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Session
+  /api/v1/sessions/{session_id}/trace:
+    get:
+      summary: Session tool-call trace
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: Trace timeline
+  /api/v1/sessions/{session_id}/evolution:
+    get:
+      summary: Session evolution events
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: Evolution chain
+  /api/v1/metrics/product:
+    get:
+      summary: Product KPI snapshot
+      tags: [Telemetry]
+      responses:
+        '200':
+          description: KPI metrics
+  /api/v1/artifacts/{artifact_id}/timeline:
+    get:
+      summary: Artifact lifecycle timeline
+      tags: [Telemetry]
+      parameters:
+        - name: artifact_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Timeline entries
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+    Feedback:
+      type: object
+      properties:
+        artifact_id: { type: string }
+        rating: { $ref: '#/components/schemas/RatingSummary' }
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+    RatingSummary:
+      type: object
+      properties:
+        average: { type: number, format: double }
+        count: { type: integer }
+        mine:
+          nullable: true
+          type: object
+          properties:
+            actor: { type: string }
+            score: { type: integer, minimum: 1, maximum: 5 }
+            note: { type: string }
+            updated_at: { type: string, format: date-time }
+    Comment:
+      type: object
+      properties:
+        id: { type: string }
+        artifact_id: { type: string }
+        version: { type: string }
+        actor: { type: string }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
+    PackagePin:
+      type: object
+      description: "One member of a package. `alias` renames the atom inside the bundle; `role: agents-md` renders a prompt as the root AGENTS.md (one per package)."
+      required: [kind, id]
+      properties:
+        kind: { type: string, enum: [rule, skill, prompt, tool, openspec_change] }
+        id: { type: string, description: Artifact name (preferred) or id }
+        version: { type: string }
+        alias: { type: string, pattern: '^[a-z0-9][a-z0-9._-]*$' }
+        role: { type: string, enum: [agents-md] }
+    ExportBundle:
+      type: object
+      properties:
+        package: { type: string, description: Package name, or the ontology ref for multi-package exports }
+        version: { type: string }
+        digest: { type: string }
+        target: { type: string, enum: [cursor-plugin, cursor] }
+        files:
+          type: object
+          additionalProperties: { type: string }
+          description: Relative path → file contents; always includes harness.lock
+    ImportReport:
+      type: object
+      properties:
+        format: { type: string, enum: [cursor-plugin, cursor-marketplace, workspace, agent-plugin] }
+        dry_run: { type: boolean }
+        packages:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              id: { type: string }
+              action: { type: string, enum: [create, update, unchanged] }
+              version: { type: string }
+              pins: { type: array, items: { type: string }, description: kind:name@version }
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: { type: string }
+                    kind: { type: string, enum: [rule, skill, prompt, tool] }
+                    action: { type: string, enum: [create, update, unchanged] }
+                    version: { type: string }
+                    source_path: { type: string }
+        warnings: { type: array, items: { type: string } }

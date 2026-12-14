@@ -1,0 +1,19 @@
+{
+  "card": {
+    "reviewId": "77777777-7777-7777-7777-777777777701",
+    "artifactId": "33333333-3333-3333-3333-333333333301",
+    "artifact_id": "33333333-3333-3333-3333-333333333301",
+    "riskLevel": "RISK_LEVEL_LOW",
+    "riskBreakdown": {
+      "param_mismatch": 0,
+      "side_effect": 0.1
+    },
+    "paramDiff": {
+      "query": { "before": "old", "after": "new" }
+    },
+    "callGraph": {
+      "nodes": [{ "id": "n1", "label": "demo__search" }],
+      "edges": []
+    }
+  }
+}

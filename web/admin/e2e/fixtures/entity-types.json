@@ -1,0 +1,16 @@
+{
+  "entityTypes": [
+    {
+      "id": "44444444-4444-4444-4444-444444444401",
+      "name": "Skill",
+      "kind": "ENTITY_KIND_SKILL",
+      "schema": { "type": "object" }
+    },
+    {
+      "id": "44444444-4444-4444-4444-444444444402",
+      "name": "fetch-then-parse",
+      "kind": "ENTITY_KIND_SKILL",
+      "schema": { "type": "object", "properties": { "url": { "type": "string" } } }
+    }
+  ]
+}

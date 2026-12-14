@@ -1,0 +1,117 @@
+# Default values for aes-platform slim catalog (ontology, repository, registry, admin).
+
+global:
+  image:
+    registry: ghcr.io/aes-platform
+    tag: latest
+    pullPolicy: IfNotPresent
+  serviceAccount:
+    create: true
+    name: ""
+  config:
+    logLevel: info
+    otlpEndpoint: ""
+  secrets:
+    existingSecret: ""
+    pgDsn: postgres://aes:aes@aes-postgres:5432/aes?sslmode=disable
+  tls:
+    enabled: false
+    mountPath: /etc/aes/tls
+
+image:
+  registry: ghcr.io/aes-platform
+  tag: latest
+  pullPolicy: IfNotPresent
+serviceAccount:
+  create: true
+  name: ""
+config:
+  logLevel: info
+  otlpEndpoint: ""
+secrets:
+  existingSecret: ""
+  pgDsn: postgres://aes:aes@aes-postgres:5432/aes?sslmode=disable
+tls:
+  enabled: false
+  mountPath: /etc/aes/tls
+
+migrate:
+  enabled: true
+
+networkPolicy:
+  enabled: true
+
+rbac:
+  validationSandbox:
+    enabled: false
+
+ingress:
+  enabled: false
+  className: nginx
+  host: admin.local
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: aes-admin-tls
+
+externalSecrets:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aes-vault
+    kind: ClusterSecretStore
+  targetSecret: ""
+  remoteKeys:
+    pg: aes/prod/database
+    oidc: aes/prod/oidc
+
+infra:
+  enabled: false
+  postgresImage: pgvector/pgvector:pg16
+  storage:
+    postgresSize: 5Gi
+
+ontology:
+  enabled: true
+  replicas: 1
+  grpc: true
+  needsDB: true
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  hpa: { enabled: false }
+
+repository:
+  enabled: true
+  replicas: 1
+  grpc: true
+  needsDB: true
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  hpa: { enabled: false }
+
+registry:
+  enabled: true
+  replicas: 1
+  grpc: true
+  needsDB: true
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  hpa: { enabled: false }
+
+admin:
+  enabled: true
+  replicas: 1
+  grpc: false
+  needsDB: false
+  httpPort: 3000
+  image: ghcr.io/aes-platform/aes-admin:latest
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  env:
+    NUXT_AES_ONTOLOGY_URL: http://aes-platform-ontology:8081
+    NUXT_AES_REPOSITORY_URL: http://aes-platform-repository:8081
+    NUXT_AES_REGISTRY_URL: http://aes-platform-registry:8081

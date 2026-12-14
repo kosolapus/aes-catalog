@@ -1,0 +1,20 @@
+---
+description: Тестовая стратегия / план QA — skill test-strategy и агент Test Strategy Author
+alwaysApply: true
+---
+
+При запросах **тестовой стратегии**, **плана тестирования**, **master test plan**, **скоупа QA** на релиз или фичу:
+
+1. Читай и следуй `.cursor/skills/test-strategy/SKILL.md`.
+2. Роль и поведение: `.cursor/agents/test-strategy-author.md`.
+3. Шпаргалка команды: `.cursor/commands/test-strategy.md`.
+
+При запросах **ревью тестовой стратегии**, **аудита master test plan**, **quality gate по стратегии**, **оценки полноты стратегии тестирования**:
+
+1. Каталог критериев: `.cursor/skills/test-strategy/criteria-catalog.md`; HOW-TO: `docs/qa/HOW-TO-harness-test-strategy-review.md`.
+2. Роль ревьюера: `.cursor/agents/test-strategy-reviewer.md`.
+3. Команда: `.cursor/commands/test-strategy-review.md` (`/test-strategy-review`).
+
+Если пользователь просит **стратегию/план после обхода приложения в браузере**, **разведку Playwright/MCP**, **карту экранов перед планом QA**: используй `.cursor/agents/test-strategy-browser-explorer.md` и команду `.cursor/commands/test-strategy-browser-explorer.md` (фаза разведки, затем стратегия и операционный план).
+
+Глобальная копия скилла для других репозиториев: `~/.cursor/skills/test-strategy/SKILL.md` (при необходимости поправь блок про структуру репозитория).

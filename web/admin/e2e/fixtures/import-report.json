@@ -1,0 +1,17 @@
+{
+  "format": "cursor-plugin",
+  "dry_run": true,
+  "packages": [
+    {
+      "name": "imported-demo",
+      "action": "create",
+      "version": "1.0.0",
+      "pins": ["rule:imported-style@0.1.0", "skill:imported-review@0.1.0"],
+      "items": [
+        { "name": "imported-style", "kind": "rule", "action": "create", "version": "0.1.0", "source_path": "rules/style.mdc" },
+        { "name": "imported-review", "kind": "skill", "action": "create", "version": "0.1.0", "source_path": "skills/review/SKILL.md" }
+      ]
+    }
+  ],
+  "warnings": ["hooks/hooks.json: hooks are not a catalog kind and were skipped"]
+}

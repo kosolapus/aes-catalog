@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AES — реестр знаний агентов</title>
+<meta name="claude:search" content="Лендинг AES, реестра знаний для AI-агентов: правила, навыки, промпты, MCP-инструменты и изменения OpenSpec с ревизиями по хешу и релизами по semver. Тёмная страница в духе Linear и Raycast с циановым акцентом: вывод CLI со стенда, схема владения проект и реестр, bento-сетка сценариев с интерактивными мини-схемами, пошаговое демо с командами и плеер роликов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0A0B0D;--surface:#111317;--surface-2:#171A1F;--term:#07080A;
+  --line:#1F2329;--line-2:#2C313A;
+  --ink:#EDEEF0;--ink-2:#A1A7B0;--ink-3:#7D838D;
+  --acc:#3DD6F5;--acc-ink:#04161B;--acc-bg:rgba(61,214,245,.10);--acc-line:rgba(61,214,245,.35);
+  --ok:#46C46E;--ok-bg:rgba(70,196,110,.10);--ok-line:rgba(70,196,110,.30);
+  --err:#F2555A;--err-bg:rgba(242,85,90,.10);--err-line:rgba(242,85,90,.32);
+  --maj:#F5A524;--maj-bg:rgba(245,165,36,.10);--maj-line:rgba(245,165,36,.32);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/26px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-optical-sizing:auto;font-feature-settings:"cv11","ss03";overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(61,214,245,.28);color:var(--ink)}
+*{scrollbar-color:var(--line-2) transparent;scrollbar-width:thin}
+a{color:var(--acc);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:600;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(34px,5.2vw,56px);line-height:1.07;letter-spacing:-.03em}
+h2{font-size:clamp(28px,3.2vw,36px);line-height:1.15;letter-spacing:-.022em}
+h3{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.012em}
+.lead{font-size:18px;line-height:28px;color:var(--ink-2);max-width:62ch;text-wrap:pretty}
+.sub{color:var(--ink-2);max-width:64ch;margin-top:16px}
+.cap{font-size:13px;line-height:18px;color:var(--ink-3)}
+code,.m{font-family:var(--mono);font-size:.9em;font-variant-ligatures:none}
+p code,li code,.cap code,h3 code,.steps code{white-space:nowrap;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink)}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:24px}
+section{padding-block:120px;border-top:1px solid var(--line)}
+.head{margin-bottom:48px}
+.num{font-variant-numeric:tabular-nums}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:6px;font:500 14px/1 Inter,sans-serif;text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s,color .15s;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.pri:hover{background:#6BE1F8}
+.btn.sec{border-color:var(--line-2);color:var(--ink);background:transparent}
+.btn.sec:hover{background:var(--surface-2)}
+.btn svg{width:14px;height:14px}
+
+nav{position:sticky;top:0;z-index:10;background:rgba(10,11,13,.82);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:32px;height:56px}
+.logo{font:500 17px/1 var(--mono);color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.logo b{color:var(--acc);font-weight:500}
+nav .links{display:flex;gap:24px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav .links a{color:var(--ink-2);text-decoration:none;font-size:14px;white-space:nowrap;padding:8px 0}
+nav .links a:hover{color:var(--ink)}
+nav .btn{height:32px;font-size:13px;padding:0 12px;flex:none}
+
+.term{background:var(--term);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.term>header{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px 0 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.term>header i{display:flex;gap:6px}
+.term>header i::before,.term>header i::after,.term>header i b{content:"";width:10px;height:10px;border-radius:50%;background:var(--line-2)}
+.term>header span{flex:1;font-family:var(--mono);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term pre{margin:0;padding:16px 18px;font:400 13px/21px var(--mono);color:var(--ink);overflow-x:auto;tab-size:2;font-variant-ligatures:none}
+.p{color:var(--ink-3)}.a2{color:var(--ink-2)}.h{color:var(--ink-3)}
+.okc{color:var(--ok)}.errc{color:var(--err)}.majc{color:var(--maj)}
+.hl-err{display:inline-block;min-width:calc(100% + 36px);background:var(--err-bg);margin:0 -18px;padding:0 18px}
+.hl-err.first{box-shadow:inset 0 1px 0 var(--err-line)}.hl-err.last{box-shadow:inset 0 -1px 0 var(--err-line)}
+.copy{height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--line-2);background:transparent;color:var(--ink-2);font:500 12px Inter,sans-serif;cursor:pointer;flex:none}
+.copy:hover{color:var(--ink);background:var(--surface-2)}
+
+.b{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 7px;border-radius:4px;font:500 12px/1 var(--mono);border:1px solid var(--line-2);color:var(--ink-2);background:var(--surface-2);white-space:nowrap}
+.b.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.b.err{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+.b.maj{color:var(--maj);background:var(--maj-bg);border-color:var(--maj-line)}
+
+.hero{padding-block:88px 104px;border-top:0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:56px;align-items:center}
+.hero .lead{margin-top:20px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.entries{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+.entries span{display:inline-flex;align-items:center;gap:8px}
+.entries svg{width:16px;height:16px;color:var(--ink-3)}
+.hero .term{box-shadow:0 24px 48px -24px rgba(0,0,0,.6)}
+.hero .cap{margin-top:12px}
+
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px;padding:28px 0;border-bottom:1px solid var(--line)}
+.row h3{font-size:20px;line-height:28px}
+.row p{color:var(--ink-2);max-width:60ch}
+
+.gwrap{position:relative}
+.graph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.own{position:absolute;top:-14px;bottom:-14px;left:-14px;width:calc(50% + 4px);border:1px dashed var(--line-2);border-radius:10px;pointer-events:none}
+.own span{position:absolute;top:-10px;left:12px;background:var(--bg);padding:0 8px;font-size:12px;line-height:18px;color:var(--ink-3)}
+.node{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.node:hover{border-color:var(--line-2);background:var(--surface-2)}
+.node[aria-pressed=true]{border-color:var(--acc-line);background:var(--acc-bg)}
+.node b{font:500 13px/18px var(--mono);color:var(--ink)}
+.node[aria-pressed=true] b{color:var(--acc)}
+.node small{font-size:13px;line-height:19px;color:var(--ink-2)}
+.node:not(:last-child)::after{content:"";position:absolute;top:24px;right:-21px;width:20px;height:1px;background:var(--line-2)}
+.node[aria-pressed=true]:not(:last-child)::after{background:var(--acc)}
+.edges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:28px}
+.edges div{display:flex;flex-wrap:wrap;gap:6px}
+.panel{margin-top:40px;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.panel h3{margin-bottom:8px}
+.panel p{color:var(--ink-2)}
+.panel .cap{margin-top:12px}
+
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;transition:border-color .15s}
+.card:hover{border-color:var(--line-2)}
+.card.w{grid-column:span 2}
+.card h3{margin-bottom:8px}
+.res{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:22px;color:var(--ink-2)}
+.res>svg{flex:none;width:14px;height:14px;color:var(--acc);margin-top:4px}
+.card .viz{margin-top:auto;padding-top:20px}
+.mini{background:var(--term);border:1px solid var(--line);border-radius:6px;font:400 12px/20px var(--mono);overflow:hidden}
+.map{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)}
+.map button{all:unset;display:contents;cursor:pointer}
+.map .c{padding:6px 10px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);transition:background .12s,color .12s}
+.map .c.arr{padding:6px 0;text-align:center;color:var(--ink-3)}
+.map .hd{color:var(--ink-3);border-top:0;font:500 12px/20px Inter,sans-serif}
+.map button:hover .c,.map button:focus-visible .c{background:var(--acc-bg);color:var(--ink)}
+.map button:hover .arr,.map button:focus-visible .arr{color:var(--acc)}
+.k{color:var(--ink-3)}
+.minibar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.fake-btn{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line-2);font-size:12px;color:var(--ink)}
+.lock{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.lock .list{border-right:1px solid var(--line)}
+.lock .list button{all:unset;box-sizing:border-box;display:flex;width:100%;padding:6px 10px;border-top:1px solid var(--line);cursor:pointer;color:var(--ink-2)}
+.lock .list button:first-child{border-top:0}
+.lock .list button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lock .list button:hover,.lock .list button:focus-visible{background:var(--surface-2);color:var(--ink)}
+.lock .list button[aria-pressed=true]{background:var(--acc-bg);color:var(--ink)}
+.lock .list button[aria-pressed=true] .k{color:var(--acc)}
+.lock pre{margin:0;padding:6px 10px;font:inherit;color:var(--ink-2);overflow-x:auto;white-space:pre}
+.lock pre .v{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.req{display:grid;grid-template-columns:12px minmax(0,1fr);gap:6px 10px;padding:10px}
+.req svg{width:12px;height:12px;color:var(--ok);margin-top:4px}
+.req span{overflow-wrap:anywhere}
+.rail{display:flex;align-items:center;gap:6px}
+.rail i{flex:1;min-width:8px;height:1px;background:var(--line-2)}
+.trace{padding:6px 0}
+.trace div{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;color:var(--ink-3)}
+.trace div b{font-weight:400;color:var(--ink)}
+.shot{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--term)}
+.shot img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;object-position:top left}
+.card .cap{margin-top:8px}
+
+.demo .wrap{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:56px;align-items:start}
+.steps{list-style:none;margin:32px 0 0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.steps .n{font:500 13px/24px var(--mono);color:var(--ink-3)}
+.steps b{font-weight:500;display:block}
+.steps div>span{font-size:14px;line-height:22px;color:var(--ink-2)}
+.ports{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.ports span{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;color:var(--ink-3);background:var(--surface)}
+.ports code{color:var(--ink)}
+.side{display:flex;flex-direction:column;gap:16px}
+.side .term pre{font-size:12px;line-height:20px}
+.fix{border:1px solid var(--err-line);background:var(--err-bg);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:16px minmax(0,1fr);gap:4px 12px}
+.fix>svg{width:16px;height:16px;color:var(--err);margin-top:4px}
+.fix b{font-weight:500}
+.fix p{font-size:14px;line-height:22px;color:var(--ink-2);margin-top:2px}
+.fix pre{grid-column:2;margin:10px 0 0;padding:10px 12px;background:var(--term);border:1px solid var(--line);border-radius:6px;font:400 12px/20px var(--mono);color:var(--ink-2);overflow-x:auto}
+.fix pre .add{color:var(--ok)}
+
+.vids .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.vids .head{grid-column:1/-1;margin-bottom:24px}
+.player{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000}
+.player video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.vlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vlist button{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--surface);border:0;border-top:1px solid var(--line);padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;transition:background .12s}
+.vlist button:first-child{border-top:0}
+.vlist button:hover{background:var(--surface-2)}
+.vlist button[aria-pressed=true]{background:var(--acc-bg)}
+.vlist button[aria-pressed=true] b{color:var(--acc)}
+.vlist img{width:96px;aspect-ratio:16/10;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+.vlist b{display:block;font-weight:500;font-size:14px;line-height:20px}
+.vlist small{display:block;font-size:12px;line-height:18px;color:var(--ink-3)}
+.vlist small .m{color:var(--ink-2)}
+
+.status .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.status .col{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:20px 20px 8px}
+.status .col>div{margin-bottom:12px}
+.status ul{list-style:none;margin:0;padding:0}
+.status li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:23px;color:var(--ink-2)}
+.status li svg{width:14px;height:14px;margin-top:5px}
+.status .okl svg{color:var(--ok)}.status .inf svg{color:var(--ink-3)}
+
+footer{border-top:1px solid var(--line);padding-block:32px;font-size:13px;color:var(--ink-3)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer code{color:var(--ink-2)}
+
+@media(max-width:1040px){
+  .hero .wrap,.demo .wrap,.vids .wrap,.panel{grid-template-columns:minmax(0,1fr)}
+  .hero .wrap{gap:40px}
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .graph{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .node:nth-child(odd)::after{display:none}
+  .own{width:auto;right:-14px;bottom:auto;height:calc(var(--r1,120px) + 28px)}
+  .edges{display:none}
+}
+@media(max-width:720px){
+  section{padding-block:80px}.hero{padding-block:56px 72px}
+  .wrap{padding-inline:16px}
+  .row{grid-template-columns:minmax(0,1fr);gap:8px}
+  .bento,.status .cols{grid-template-columns:minmax(0,1fr)}
+  .card.w{grid-column:auto}
+  .graph{grid-template-columns:minmax(0,1fr);gap:12px}
+  .node::after{display:none}.own{display:none}
+  .lock{grid-template-columns:minmax(0,1fr)}.lock .list{border-right:0;border-bottom:1px solid var(--line)}
+  .map{grid-template-columns:minmax(0,1fr)}.map .arr,.map .hd{display:none}
+  .map button .c:first-child{border-top:1px solid var(--line);color:var(--ink-3);padding-bottom:0}
+  .map button .c:last-child{border-top:0;padding-top:0}
+  nav .links{display:none}nav .wrap{justify-content:space-between}
+  .vlist button{grid-template-columns:72px minmax(0,1fr)}.vlist img{width:72px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.8v4M8 11v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-term" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 6.5l2 1.5-2 1.5M8 10h3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 16 16"><path d="M6 1.5v3M10 1.5v3M4 4.5h8v3a4 4 0 0 1-8 0zM8 11.5v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 2.5v11" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></symbol>
+</svg>
+
+<nav><div class="wrap">
+  <a class="logo" href="#top">aes<b>.</b></a>
+  <div class="links"><a href="#how">Как устроено</a><a href="#cases">Сценарии</a><a href="#demo">Демо</a><a href="#videos">Видео</a><a href="#status">Статус</a></div>
+  <a class="btn pri" href="#demo">Запустить демо</a>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div>
+    <h1>Знания AI&#8209;агентов управляются как код</h1>
+    <p class="lead">AES хранит правила, навыки, промпты, MCP-инструменты и изменения OpenSpec. Команды публикуют то, что проверили. Проект подключает пакет командой <code>aes add</code> и получает зафиксированные ревизии. Агенты находят нужное через MCP.</p>
+    <div class="cta">
+      <a class="btn pri" href="#demo">Запустить демо</a>
+      <a class="btn sec" href="#videos" id="watch"><svg><use href="#i-play"/></svg>Смотреть обзор · <span class="num">1:47</span></a>
+    </div>
+    <div class="entries">
+      <span><svg><use href="#i-term"/></svg>CLI <code>aes</code> для проектов и CI</span>
+      <span><svg><use href="#i-plug"/></svg>MCP-сервер для агентов</span>
+      <span><svg><use href="#i-panel"/></svg>Admin для операторов</span>
+    </div>
+  </div>
+  <div>
+    <div class="term">
+      <header><i><b></b></i><span>~/checkout-web</span></header>
+<pre><span class="p">$</span> aes sync
+<span class="a2">Resolved</span>
+  + payments-qa <span class="a2">1.0.0</span>
+
+<span class="a2">Atoms</span>
+  + rule:pay-money-types              <span class="h">f5d5c1a62c68</span>  <span class="a2">payments-qa@1.0.0</span>
+  + skill:fe-react-qa-video           <span class="h">335d224f9c51</span>  <span class="a2">payments-qa@1.0.0</span>
+  + skill:jira-qa-evidence            <span class="h">6152ef808509</span>  <span class="a2">payments-qa@1.0.0</span>
+  + skill:pay-idempotency-review      <span class="h">fcf466f9e92d</span>  <span class="a2">payments-qa@1.0.0</span>
+
+<span class="a2">Check</span>
+  0 error(s), 0 warning(s)
+<span class="okc">✓ wrote 8 files, removed 0, updated .aes/lock.json</span></pre>
+    </div>
+    <p class="cap"><code>aes sync</code> в проекте checkout-web на стенде. Четыре атома из <code>payments-qa@1.0.0</code>, ревизии записаны в <code>.aes/lock.json</code>.</p>
+  </div>
+</div></header>
+
+<section id="problem"><div class="wrap">
+  <div class="head">
+    <h2>Знания агентов сейчас живут копиями</h2>
+    <p class="sub">Каждый репозиторий держит свою версию правил. Ошибки окружения не видны, удачные находки не доходят до соседей.</p>
+  </div>
+  <div class="rows">
+    <div class="row"><h3>Копии расходятся</h3><p><code>AGENTS.md</code> и правила копируют из репозитория в репозиторий. Каждая копия правится отдельно, и у трёх проектов оказываются три разных набора.</p></div>
+    <div class="row"><h3>Агент теряет качество молча</h3><p>Агент стартует без нужной переменной окружения или MCP-сервера. Ошибки нет: он просто работает хуже.</p></div>
+    <div class="row"><h3>Опыт не возвращается</h3><p>Удачный навык остаётся в одной команде. После правки неясно, какая версия изменила поведение агента.</p></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="head">
+    <h2>Проект решает, что подключать. Реестр хранит</h2>
+    <p class="sub">Манифест и lock-файл лежат в репозитории рядом с кодом. AES держит атомы, ревизии и релизы пакетов и сам в проект ничего не пишет.</p>
+  </div>
+  <div class="gwrap">
+    <div class="own" id="own" aria-hidden="true"><span>В репозитории проекта</span></div>
+    <div class="graph" id="graph" role="group" aria-label="Узлы схемы"></div>
+  </div>
+  <div class="edges" aria-hidden="true">
+    <div><span class="b">aes add</span><span class="b">aes propose</span></div>
+    <div><span class="b">aes sync</span><span class="b">aes outdated</span></div>
+    <div><span class="b">catalog_search</span><span class="b">project_check</span><span class="b">feedback</span></div>
+    <div></div>
+  </div>
+  <div class="panel">
+    <div><h3 id="pt"></h3><p id="pd"></p></div>
+    <div>
+      <div class="term"><header><i><b></b></i><span id="pf"></span></header><pre id="pc"></pre></div>
+      <p class="cap">Фрагмент со стенда. Выберите узел схемы, чтобы сменить его.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="cases"><div class="wrap">
+  <div class="head">
+    <h2>Восемь сценариев, проверенных на стенде</h2>
+    <p class="sub">Данные в карточках сняты со стенда. Полные сценарии в разделе «Видео».</p>
+  </div>
+  <div class="bento">
+
+    <article class="card w">
+      <h3>Импортировать архив команды или собрать пакет в мастере</h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>Правила, навыки, <code>AGENTS.md</code> и изменения OpenSpec становятся черновиками одного пакета. Оператор публикует их одним действием и выпускает релиз.</span></p>
+      <div class="viz">
+        <div class="mini map" id="map">
+          <span class="c hd">payments-team.zip</span><span class="c hd arr"></span><span class="c hd">атом в реестре</span>
+        </div>
+        <div class="minibar"><span class="cap">Файл архива и атом, в который он превратился.</span><span class="fake-btn">Опубликовать черновики пакета</span></div>
+      </div>
+    </article>
+
+    <article class="card w">
+      <h3>Выполнить <code>aes add</code> и <code>aes sync</code></h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>Файлы записаны в проект, хеши ревизий зафиксированы в <code>.aes/lock.json</code>. В CI <code>sync --frozen</code> падает, если lock отстал от манифеста.</span></p>
+      <div class="viz">
+        <div class="mini lock">
+          <div class="list" id="locklist" role="group" aria-label="Атомы в lock-файле"></div>
+          <pre id="lockpre"></pre>
+        </div>
+        <div class="minibar"><span class="cap">Выберите атом: его запись в lock-файле проекта checkout-web.</span></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3>Объявить в атоме <code>requires</code></h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span><code>aes sync</code> проверяет env, MCP-серверы и capabilities до записи файлов. <code>aes check</code> сопоставляет требования проекта и атомы.</span></p>
+      <div class="viz"><div class="mini req">
+        <svg><use href="#i-check"/></svg><span>PAY-1 <span class="k">→</span> rule:pay-money-types</span>
+        <svg><use href="#i-check"/></svg><span>PAY-2 <span class="k">→</span> skill:pay-idempotency-review</span>
+      </div><p class="cap"><code>aes check</code> в payments-service.</p></div>
+    </article>
+
+    <article class="card">
+      <h3>Удалить атом из пакета</h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>«Подготовить релиз» предлагает 2.0.0. Проекты на <code>^1</code> остаются на 1.x, пока команда сама не перейдёт.</span></p>
+      <div class="viz"><div class="rail"><span class="b">1.0.0</span><i></i><span class="b">1.0.1</span><i></i><span class="b maj">2.0.0</span></div>
+      <p class="cap"><code>aes outdated</code> покажет новую версию.</p></div>
+    </article>
+
+    <article class="card">
+      <h3>Подключить AES как MCP-сервер в IDE</h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>Агент ищет атомы в разных пакетах, оценивает пакет и собирает черновик. Публикует человек.</span></p>
+      <div class="viz"><div class="mini trace">
+        <div><b>catalog_search</b><span>поиск</span></div>
+        <div><b>package_assess</b><span>оценка</span></div>
+        <div><b>package_add_pins</b><span>черновик</span></div>
+      </div></div>
+    </article>
+
+    <article class="card">
+      <h3>Оставить отзыв или отправить <code>aes propose</code></h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>Отзыв привязан к ревизии, правка приходит в реестр черновиком. Отзывы к прошлым ревизиям агент видит с пометкой «старая».</span></p>
+      <div class="viz"><div class="chips"><span class="b ok">fcf466f9e92d · текущая</span><span class="b">прошлая ревизия · старая</span></div></div>
+    </article>
+
+    <article class="card w">
+      <h3>Зарегистрировать внешний MCP-сервер</h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>Его инструменты попадают в каталог, и AES генерирует навык с контрактом <code>requires: mcp:jira</code>. Сам сервер проект подключает в <code>environment.mcp</code>: вызовы инструментов AES не проксирует.</span></p>
+      <div class="viz"><div class="shot"><img src="img/c6.jpg" alt="Admin: источник инструментов Jira и список его инструментов" loading="lazy"></div></div>
+    </article>
+
+    <article class="card w">
+      <h3>Сменить статус атома или связать его в онтологии</h3>
+      <p class="res"><svg><use href="#i-arrow"/></svg><span>Журнал аудита хранит автора, триггер и причину каждого перехода. Граф онтологии показывает связи атомов, инструментов и технологий.</span></p>
+      <div class="viz"><div class="shot"><img src="img/c7.jpg" alt="Admin: журнал аудита с переходами статусов" loading="lazy"></div></div>
+    </article>
+
+  </div>
+</div></section>
+
+<section id="demo" class="demo"><div class="wrap">
+  <div>
+    <h2>Демо по шагам</h2>
+    <p class="sub">От пустого стенда до проекта с подключённым и проверенным пакетом. Дольше всего идёт первая сборка образов.</p>
+    <ol class="steps">
+      <li><span class="n">1</span><div><b>Поднять стенд и загрузить наборы</b><span>Docker Compose, затем пресеты frontend и testing.</span></div></li>
+      <li><span class="n">2</span><div><b>Выпустить релиз в Admin</b><span>Пакет → Релизы → «Подготовить релиз» → «Опубликовать».</span></div></li>
+      <li><span class="n">3</span><div><b>Подключить пакет в проекте</b><span><code>aes init</code>, <code>aes add</code>, <code>aes sync</code>. Показать lock-файл и ошибки контрактов.</span></div></li>
+      <li><span class="n">4</span><div><b>Проверить требования</b><span><code>aes check</code> сопоставляет требования проекта и атомы.</span></div></li>
+      <li><span class="n">5</span><div><b>Подключить агента</b><span>Добавить MCP-сервер в IDE и попросить подобрать навык по отзывам.</span></div></li>
+    </ol>
+    <div class="ports">
+      <span>Admin <code>:3001</code></span><span>REST <code>:8182/api/v1</code></span><span>MCP <code>:8090/mcp</code></span><span>Токен <code>aes-dev</code></span>
+    </div>
+  </div>
+  <div class="side">
+    <div class="term">
+      <header><i><b></b></i><span>Команды демо</span><button class="copy" type="button" id="copy">Копировать</button></header>
+<pre id="cmds"><span class="h"># 1. стенд и наборы</span>
+docker compose -f deploy/compose/docker-compose.yaml --profile demo up -d --build
+make seed-frontend-react-harness seed-sdlc-testing
+open http://localhost:3001
+
+<span class="h"># 3. проект</span>
+go build -o bin/aes ./cmd/aes &amp;&amp; export PATH="$PWD/bin:$PATH"
+mkdir -p /tmp/demo-shop &amp;&amp; cd /tmp/demo-shop &amp;&amp; git init -q
+aes init -name demo-shop
+aes add frontend-react-harness
+aes sync        <span class="h"># при невыполненном контракте останавливается до записи файлов</span>
+aes check
+aes outdated
+
+<span class="h"># 5. агент: MCP-сервер в IDE</span>
+<span class="h">#   url:     http://localhost:8090/mcp</span>
+<span class="h">#   header:  Authorization: Bearer aes-dev</span></pre>
+    </div>
+    <div class="term">
+      <header><i><b></b></i><span>~/checkout-web · отказ контракта</span></header>
+<pre><span class="p">$</span> aes sync
+<span class="a2">Atoms</span>
+  + skill:jira-qa-evidence            <span class="h">6152ef808509</span>  <span class="a2">payments-qa@1.0.0</span>
+  + skill:pay-idempotency-review      <span class="h">fcf466f9e92d</span>  <span class="a2">payments-qa@1.0.0</span>
+  <span class="h">…</span>
+<span class="a2">Check</span>
+<span class="hl-err first">  <span class="errc">error</span>   deps.env   skill:pay-idempotency-review needs PAYMENTS_DB_URL</span>
+<span class="hl-err">  <span class="errc">error</span>   deps.mcp   skill:jira-qa-evidence needs MCP server "jira"</span>
+<span class="hl-err last">  2 error(s), 0 warning(s)</span>
+<span class="errc">✗ check failed: 2 error(s); fix them or add waivers in .aes/project.yaml</span></pre>
+    </div>
+    <div class="fix">
+      <svg><use href="#i-alert"/></svg>
+      <div><b>Файлы не записаны</b><p>Не хватает переменной <code>PAYMENTS_DB_URL</code> и MCP-сервера <code>jira</code>. Добавьте их в манифест или оформите waiver со сроком.</p></div>
+<pre><span class="k"># .aes/project.yaml</span>
+environment:
+<span class="add">+ mcp: [jira]</span>
+  env: [STAND_URL, STAND_USER, STAND_PASSWORD<span class="add">, PAYMENTS_DB_URL</span>]</pre>
+    </div>
+  </div>
+</div></section>
+
+<section id="videos" class="vids"><div class="wrap">
+  <div class="head">
+    <h2>Сценарии подробно</h2>
+    <p class="sub">Обзор и пять роликов по 2–3 минуты. Команды и вызовы MCP настоящие.</p>
+  </div>
+  <div class="player"><video id="vid" controls preload="metadata" poster="img/poster.jpg" src="media/aes-promo.mp4"></video></div>
+  <div class="vlist" id="vlist" role="group" aria-label="Выбор ролика"></div>
+</div></section>
+
+<section id="status" class="status"><div class="wrap">
+  <div class="head">
+    <h2>Статус версии</h2>
+    <p class="sub">Что проверено и в каких условиях работает текущая сборка.</p>
+  </div>
+  <div class="cols">
+    <div class="col okl"><div><span class="b ok">проверено</span></div><ul id="okl"></ul></div>
+    <div class="col inf"><div><span class="b">условия стенда</span></div><ul id="inf"></ul></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>AES Catalog Platform · Go, Postgres + pgvector, Nuxt</span>
+  <span>Код: <a href="https://github.com/kosolapus/aes-catalog">github.com/kosolapus/aes-catalog</a></span>
+</div></footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+
+  const nodes = [
+    ['.aes/project.yaml', 'Пакеты и диапазоны версий, требования проекта, MCP-серверы в environment.mcp.',
+     'Манифест проекта', 'Проект сам решает, какие пакеты и в каком диапазоне версий подключать, и объявляет своё окружение. Файл коммитится вместе с кодом.',
+     'checkout-web/.aes/project.yaml',
+     'name: checkout-web\nregistry: http://localhost:8182/api/v1\ntargets: [cursor]\nsources:\n  - package: payments-qa\n    version: ^1.0\nenvironment:\n  mcp: [jira]\n  env: [STAND_URL, STAND_USER, STAND_PASSWORD, PAYMENTS_DB_URL]'],
+    ['.aes/lock.json', 'Хеши ревизий каждого атома. Коммитится вместе с кодом.',
+     'Lock-файл', 'Точная ревизия каждого атома и список его файлов. У всех разработчиков и в CI одно и то же содержимое.',
+     'checkout-web/.aes/lock.json',
+     '"packages": { "payments-qa": "1.0.0" },\n"atoms": [{\n  "kind": "rule",\n  "name": "pay-money-types",\n  "revision": "f5d5c1a62c684a5d4ee38177bf1904483f47594ff7ec16b196d0c84bb05c92c6",\n  "via": "payments-qa@1.0.0",\n  "files": [".cursor/rules/pay-money-types.mdc"]\n}, …]'],
+    ['Реестр AES', 'Атомы с ревизиями по хешу. Пакеты с релизами по semver. Статусы draft, published, deprecated.',
+     'Реестр', 'Хранит атомы и неизменяемые релизы пакетов. Ничего не пишет в проект: проект сам забирает нужное.',
+     'GET /api/v1/registry/packages/payments-harness/releases',
+     '{\n  "version": "1.0.0",\n  "digest": "42f3ea940c1912196329c399a92a8a11b1de9c5cbb2a029ff001662009c6067b",\n  "notes": "Набор команды платежей: деньги в копейках, логи без PAN, ревью идемпотентности, СБП",\n  "atoms": [\n    { "kind": "rule",  "name": "pay-money-types",        "revision": "f5d5c1a62c68…" },\n    { "kind": "skill", "name": "pay-idempotency-review", "revision": "fcf466f9e92d…" },\n    …\n  ]\n}'],
+    ['Агент через MCP', 'Ищет атомы, проверяет проект, оставляет отзыв к ревизии.',
+     'Агент', 'Подключается к тому же реестру как MCP-сервер. Находит атомы, проверяет контракты проекта и оставляет отзыв к конкретной ревизии.',
+     'POST http://localhost:8090/mcp',
+     '{\n  "jsonrpc": "2.0",\n  "method": "tools/call",\n  "params": {\n    "name": "catalog_search",\n    "arguments": { "query": "идемпотентность платежей" }\n  }\n}']
+  ]
+  const graph = document.getElementById('graph'), own = document.getElementById('own')
+  graph.innerHTML = nodes.map((n, i) => `<button type="button" class="node" data-i="${i}" aria-pressed="${i === 1}"><b>${esc(n[0])}</b><small>${esc(n[1])}</small></button>`).join('')
+  const pt = document.getElementById('pt'), pd = document.getElementById('pd'), pf = document.getElementById('pf'), pc = document.getElementById('pc')
+  const pick = i => {
+    graph.querySelectorAll('.node').forEach(b => b.setAttribute('aria-pressed', b.dataset.i == i))
+    const n = nodes[i]; pt.textContent = n[2]; pd.textContent = n[3]; pf.textContent = n[4]; pc.textContent = n[5]
+  }
+  graph.addEventListener('click', e => { const b = e.target.closest('.node'); if (b) pick(+b.dataset.i) })
+  pick(1)
+  const fitOwn = () => { own.style.setProperty('--r1', graph.firstElementChild.offsetHeight + 'px') }
+  const ownObs = new ResizeObserver(fitOwn); ownObs.observe(graph)
+
+  const map = [
+    ['.cursor/rules/money-types.mdc', 'rule', 'pay-money-types'],
+    ['.cursor/rules/payments-logging.mdc', 'rule', 'pay-payments-logging'],
+    ['.cursor/skills/idempotency-review/', 'skill', 'pay-idempotency-review'],
+    ['AGENTS.md', 'prompt', 'pay-payments-harness-agents-md'],
+    ['openspec/changes/add-sbp-payments/', 'openspec', 'pay-add-sbp-payments']
+  ]
+  document.getElementById('map').insertAdjacentHTML('beforeend', map.map(([f, k, n]) =>
+    `<button type="button" title="${esc(f)} → ${esc(k)}:${esc(n)}"><span class="c">${esc(f)}</span><span class="c arr">→</span><span class="c"><span class="k">${esc(k)}:</span>${esc(n)}</span></button>`).join(''))
+
+  const lock = [
+    ['rule', 'pay-money-types', 'f5d5c1a62c68', '0.1.0', ['.cursor/rules/pay-money-types.mdc']],
+    ['skill', 'fe-react-qa-video', '335d224f9c51', '0.2.0', ['.cursor/skills/fe-react-qa-video/SKILL.md', '…/references/test-design.md', '…/scripts/qa-video.mjs', '… ещё 2']],
+    ['skill', 'jira-qa-evidence', '6152ef808509', '1.0.0', ['.cursor/skills/jira-qa-evidence/SKILL.md']],
+    ['skill', 'pay-idempotency-review', 'fcf466f9e92d', '0.1.0', ['.cursor/skills/pay-idempotency-review/SKILL.md']]
+  ]
+  const ll = document.getElementById('locklist'), lp = document.getElementById('lockpre')
+  ll.innerHTML = lock.map(([k, n], i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}"><span><span class="k">${esc(k)}:</span>${esc(n)}</span></button>`).join('')
+  const showLock = i => {
+    ll.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.i == i))
+    const [k, n, r, l, f] = lock[i]
+    const row = (key, val) => `<span class="k">"${key}":</span> <span class="v">${esc(val)}</span>`
+    lp.innerHTML = [row('kind', `"${k}"`), row('name', `"${n}"`), row('revision', `"${r}…"`), row('label', `"${l}"`), row('via', '"payments-qa@1.0.0"'), '<span class="k">"files":</span>', ...f.map(x => `  <span class="v">${esc(x)}</span>`)].join('\n')
+  }
+  ll.addEventListener('click', e => { const b = e.target.closest('button'); if (b) showLock(+b.dataset.i) })
+  showLock(0)
+
+  const vids = [
+    ['aes-promo', 'poster', 'Обзор AES', '1:47', 'ролик для презентации'],
+    ['part1', 'v1', 'Харнесс проекта из реестра', '3:02', 'init, add, sync, check, первый релиз, правка из проекта'],
+    ['part2', 'v2', 'Агент, CI и ломающие изменения', '3:10', 'MCP, sync --frozen, waivers, major 2.0.0'],
+    ['part3', 'v3', 'Обратная связь и сборка агентом', '3:13', 'отзывы к ревизии, package_assess, shop-qa'],
+    ['part4', 'v4', 'Импорт набора и поставка', '1:54', 'архив команды, OpenSpec, выгрузка в Cursor'],
+    ['part5', 'v5', 'Инструменты, мастер, контроль', '2:17', 'MCP Jira, мастер пакета, онтология, аудит']
+  ]
+  const vl = document.getElementById('vlist'), vid = document.getElementById('vid')
+  vl.innerHTML = vids.map(([f, img, h, d, s], i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}"><img src="img/${img}.jpg" alt=""><span><b>${esc(h)}</b><small><span class="m num">${d}</span> · ${esc(s)}</small></span></button>`).join('')
+  const play = (i, auto) => {
+    vl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.i == i))
+    const [f, img] = vids[i]; vid.poster = `img/${img}.jpg`; vid.src = `media/${f}.mp4`
+    if (auto) vid.play().catch(() => {})
+  }
+  vl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) play(+b.dataset.i, true) })
+  document.getElementById('watch').addEventListener('click', () => play(0, true))
+
+  const ok = [
+    'Манифест и lock проекта, <code>sync --frozen</code> в CI, waivers со сроком действия',
+    'Релизы пакетов по semver с подсказкой шага версии, неизменяемые снимки',
+    'Контракты атомов: env, MCP-серверы, capabilities, покрытие требований',
+    'MCP для агентов: поиск, оценка пакета, сборка черновика, отзывы к ревизии',
+    'Импорт workspace, Cursor-плагинов и OpenSpec',
+    'Unit-, интеграционные и Postgres-тесты проходят'
+  ]
+  const inf = [
+    'Стенд разворачивается локально через Docker Compose. В демо-профиле Admin работает без входа, авторизация включается переменными окружения.',
+    'Формат выгрузки: Cursor, как плагин и как каталог <code>.cursor</code>.',
+    'Демо-данные: отзыв проекта crm-app и MCP-сервер Jira с четырьмя инструментами.',
+    'В роликах реплики агента заданы сценарием. Вызовы инструментов и ответы получены со стенда.'
+  ]
+  document.getElementById('okl').innerHTML = ok.map(t => `<li><svg><use href="#i-check"/></svg><span>${t}</span></li>`).join('')
+  document.getElementById('inf').innerHTML = inf.map(t => `<li><svg><use href="#i-dot"/></svg><span>${t}</span></li>`).join('')
+
+  const copy = document.getElementById('copy')
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('cmds').innerText); copy.textContent = 'Скопировано' }
+    catch { copy.textContent = 'Выделите вручную' }
+    setTimeout(() => { copy.textContent = 'Копировать' }, 2000)
+  })
+}
+</script>
+</body>
+</html>

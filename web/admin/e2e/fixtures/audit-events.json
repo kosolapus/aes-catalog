@@ -1,0 +1,15 @@
+{
+  "events": [
+    {
+      "id": "audit-1",
+      "actor": "admin-ui",
+      "action": "tool_source.sync",
+      "createdAt": "2026-07-06T12:00:00Z",
+      "artifactId": "33333333-3333-3333-3333-333333333301",
+      "details": {
+        "source_name": "demo-mcp",
+        "tools_added": 2
+      }
+    }
+  ]
+}

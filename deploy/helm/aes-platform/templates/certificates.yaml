@@ -1,0 +1,77 @@
+{{- if .Values.tls.enabled }}
+{{/*
+cert-manager bootstrap: self-signed CA + per-service mTLS certificates
+(E08-F02-T01). Mount secrets at tls.mountPath; services read
+AES_<SVC>_TLS_CERT/_TLS_KEY/_TLS_CA.
+*/}}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ .Release.Name }}-selfsigned
+  labels:
+    {{- include "aes.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Release.Name }}-ca
+  labels:
+    {{- include "aes.labels" . | nindent 4 }}
+spec:
+  isCA: true
+  commonName: aes-platform-ca
+  secretName: {{ .Release.Name }}-ca
+  duration: 87600h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: {{ .Release.Name }}-selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ .Release.Name }}-ca-issuer
+  labels:
+    {{- include "aes.labels" . | nindent 4 }}
+spec:
+  ca:
+    secretName: {{ .Release.Name }}-ca
+{{- $names := list "ontology" "repository" "registry" }}
+{{- range $name := $names }}
+{{- $svc := index $.Values $name }}
+{{- if and $svc $svc.enabled $svc.grpc }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}-mtls
+  labels:
+    app.kubernetes.io/name: aes-{{ $name }}
+    {{- include "aes.labels" $ | nindent 4 }}
+spec:
+  secretName: {{ $.Release.Name }}-{{ $name }}-mtls
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  usages:
+    - server auth
+    - client auth
+  dnsNames:
+    - {{ $.Release.Name }}-{{ $name }}
+    - {{ $.Release.Name }}-{{ $name }}.{{ $.Release.Namespace }}.svc
+    - {{ $.Release.Name }}-{{ $name }}.{{ $.Release.Namespace }}.svc.cluster.local
+    - localhost
+  issuerRef:
+    name: {{ $.Release.Name }}-ca-issuer
+    kind: Issuer
+{{- end }}
+{{- end }}
+{{- end }}

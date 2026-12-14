@@ -1,0 +1,33 @@
+{
+  "artifact": {
+    "id": "33333333-3333-3333-3333-333333333303",
+    "name": "fe-react-gitlab-mr-create",
+    "type": "ARTIFACT_TYPE_TOOL",
+    "status": "ARTIFACT_STATUS_APPROVED",
+    "riskLevel": "RISK_LEVEL_LOW",
+    "version": "0.1.0",
+    "contentHash": "hash-script-tool-0-1-0",
+    "description": "Создаёт merge request в GitLab",
+    "ontologyRefs": ["kind.tool", "domain.frontend"],
+    "content": {
+      "catalog_kind": "tool",
+      "backend": "script",
+      "script_file": "gitlab-mr-create.mjs",
+      "script": "#!/usr/bin/env node\n// tool: gitlab-mr-create\n// usage: gitlab-mr-create --title <t>\n// env: GITLAB_URL GITLAB_TOKEN\nconsole.log('mr');\n",
+      "usage": "gitlab-mr-create --title <t>",
+      "env": [
+        { "name": "GITLAB_URL", "required": true, "description": "Base URL" },
+        { "name": "GITLAB_TOKEN", "required": true }
+      ]
+    },
+    "provenance": { "createdBy": "seed-frontend-react-harness" },
+    "createdAt": "2026-09-18T10:00:00Z",
+    "updatedAt": "2026-09-18T10:00:00Z"
+  },
+  "versions": {
+    "versions": [
+      { "version": "0.1.0", "contentHash": "hash-script-tool-0-1-0", "createdAt": "2026-09-18T10:00:00Z" }
+    ]
+  },
+  "provenance": null
+}

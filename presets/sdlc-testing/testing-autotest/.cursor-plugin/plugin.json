@@ -1,0 +1,8 @@
+{
+  "name": "testing-autotest",
+  "version": "0.1.0",
+  "description": "Ревью качества автотестов и хитмап Playwright. Правило ревью включается на запрос про качество тестов, а не на каждый коммит.",
+  "author": {
+    "name": "AES catalog"
+  }
+}

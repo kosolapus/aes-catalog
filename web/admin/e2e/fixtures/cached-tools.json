@@ -1,0 +1,10 @@
+{
+  "tools": [
+    {
+      "name": "search",
+      "namespacedName": "demo__search",
+      "description": "Search tool",
+      "catalogLinked": true
+    }
+  ]
+}

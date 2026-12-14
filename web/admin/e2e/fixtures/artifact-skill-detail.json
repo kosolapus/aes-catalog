@@ -1,0 +1,29 @@
+{
+  "artifact": {
+    "id": "33333333-3333-3333-3333-333333333302",
+    "name": "demo-skill",
+    "type": "ARTIFACT_TYPE_SKILL",
+    "status": "ARTIFACT_STATUS_APPROVED",
+    "riskLevel": "RISK_LEVEL_LOW",
+    "version": "0.2.0",
+    "contentHash": "hash-skill-0-2-0",
+    "description": "Demo skill",
+    "ontologyRefs": ["kind.skill", "domain.web"],
+    "content": {
+      "catalog_kind": "skill",
+      "front_matter": { "disable-model-invocation": "true" },
+      "body": "# Demo skill\n\nDo the demo thing.\n",
+      "scripts": { "run.sh": "#!/bin/sh\necho demo\n" }
+    },
+    "provenance": { "createdBy": "seed" },
+    "createdAt": "2026-09-01T10:00:00Z",
+    "updatedAt": "2026-09-10T10:00:00Z"
+  },
+  "versions": {
+    "versions": [
+      { "version": "0.1.0", "contentHash": "hash-skill-0-1-0", "createdAt": "2026-09-01T10:00:00Z" },
+      { "version": "0.2.0", "contentHash": "hash-skill-0-2-0", "createdAt": "2026-09-10T10:00:00Z" }
+    ]
+  },
+  "provenance": null
+}

@@ -1,0 +1,33 @@
+---
+description: >-
+  Тест-сьюты — планирование группировки TC по цели проверки; папки TS-TASK
+  только после подтверждения. Не путать с тест-планом.
+alwaysApply: true
+---
+
+# Тест-сьюты (classic)
+
+При запросах **тест-сьюта**, **test suite**, **группировки кейсов по целям**, **распределения TC по сьютам**, **TS-TASK**, **ревью тест-сьюта**, **качества сьютов**:
+
+1. Создание: прочитай целиком `.cursor/skills/test-suite-composer/SKILL.md`.
+2. Сначала только **план** (MD-таблица: название сьюта, номера и названия кейсов). Остаточные кейсы допустимы.
+3. После плана — ревью по `.cursor/skills/test-suite-quality-review/SKILL.md` (`/test-suite-quality-review`), если пользователь не отменил gate.
+4. Каталоги `TS-TASK/` с копиями кейсов — **только после** явного подтверждения в этом диалоге.
+5. Фраза «создай тест-сьюты» / «разложи по сьютам» = **вход в планирование**, а не подтверждение папок.
+6. Подтверждение: `да` / `создавай` / `подтверждаю` / `yes` — только после показа плана.
+7. Оригиналы `TC-*.md` не перемещать и не удалять.
+
+Не подменять сьюты **тест-планом** (`/test-plan-composer`, smoke/regress). Контур MIUR/RAG — репозиторий rag-testing-core.
+
+## Связка
+
+| Тип | Путь |
+|-----|------|
+| Skill (создание) | `.cursor/skills/test-suite-composer/SKILL.md` |
+| Skill (ревью) | `.cursor/skills/test-suite-quality-review/SKILL.md` |
+| Command | `/test-suite-composer` → `.cursor/commands/test-suite-composer.md` |
+| Command (ревью) | `/test-suite-quality-review` → `.cursor/commands/test-suite-quality-review.md` |
+| Agent | `.cursor/agents/test-suite-composer.md` |
+| Agent (ревью) | `.cursor/agents/test-suite-quality-reviewer.md` |
+| HOW-TO | `docs/qa/HOW-TO-harness-test-suite.md` |
+| Папки | `.cursor/rules/ts-task-folder-naming.mdc` |

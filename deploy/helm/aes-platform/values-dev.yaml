@@ -1,0 +1,37 @@
+# Dev overlay: in-cluster Postgres, single replicas, debug logging.
+global:
+  config:
+    logLevel: debug
+  image:
+    tag: dev
+    pullPolicy: Always
+
+config:
+  logLevel: debug
+
+infra:
+  enabled: true
+  postgresImage: pgvector/pgvector:pg16
+  storage:
+    postgresSize: 5Gi
+
+image:
+  tag: dev
+  pullPolicy: Always
+
+ontology:
+  replicas: 1
+  hpa: { enabled: false }
+
+repository:
+  replicas: 1
+  hpa: { enabled: false }
+
+registry:
+  enabled: true
+  replicas: 1
+  hpa: { enabled: false }
+
+admin:
+  enabled: true
+  replicas: 1

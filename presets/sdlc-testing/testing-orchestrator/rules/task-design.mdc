@@ -1,0 +1,21 @@
+---
+description: Пайплайн задачи — читать скилл task-design (ревью → TC → матрица → AT?)
+alwaysApply: false
+globs:
+  - "**/TC-TASK/**"
+  - "**/AT-TASK/**"
+  - "**/TS-TASK/**"
+  - "**/reports/ревью/**"
+  - "**/reports/матрицы_трассировки/**"
+  - "**/reports/тест-сьюты/**"
+  - "**/.cursor/skills/task-design/**"
+  - "**/docs/qa/HOW-TO-harness-task-design.md"
+---
+
+# Пайплайн проектирования задачи (classic)
+
+Запросы про **работу над задачей TASK**, **пайплайн задачи**, **`/task-design`**, генерацию TC/AT по `TASK-xxx`: перед выполнением прочитай полный скилл:
+
+- `.cursor/skills/task-design/SKILL.md`
+
+Следуй чеклисту скилла. Автотесты — только после явного согласия на вопрос «генерировать автотесты?». После согласия: генерация AT → ревью AT → правки → краткий итог. После каждого Markdown-артефакта — RU-check (`.cursor/skills/ru-artifact-check/SKILL.md`). Прогон — отдельно: `/task-run`.

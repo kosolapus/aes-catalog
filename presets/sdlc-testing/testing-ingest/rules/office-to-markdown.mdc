@@ -1,0 +1,13 @@
+---
+description: >-
+  Конвертация DOCX/XLSX в Markdown перед requirements-review, normalize, prioritize,
+  testcase-generation, tc-quality-review (скилл office-to-markdown)
+alwaysApply: false
+---
+
+Если пользователь дал **требования или тест-артефакты в `.docx` / `.xlsx`** (или явно просит перевести Word/Excel в Markdown **перед** ревью REQ/TC, нормализацией или генерацией кейсов):
+
+1. Прочитай и выполни `.cursor/skills/office-to-markdown/SKILL.md`.
+2. Шпаргалка команды: `.cursor/commands/office-to-markdown.md`.
+
+После появления стабильного `.md` продолжай целевой скилл harness (не смешивай сырые бинарники Office и итоговый ревью в одном шаге без конвертации).

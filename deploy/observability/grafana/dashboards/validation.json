@@ -1,0 +1,50 @@
+{
+  "title": "AES / Validation",
+  "uid": "aes-validation",
+  "tags": ["aes"],
+  "schemaVersion": 39,
+  "time": { "from": "now-6h", "to": "now" },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Review queue pending",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "aes_validation_review_pending", "legendFormat": "pending", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Validation outcomes /h",
+      "type": "timeseries",
+      "gridPos": { "x": 6, "y": 0, "w": 18, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(increase(aes_validation_results_total[1h])) by (status)", "legendFormat": "{{status}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Candidates by validation mode /h",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(increase(aes_validation_routed_total[1h])) by (mode)", "legendFormat": "{{mode}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Canary watch set size",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "aes_validation_canary_watching", "legendFormat": "watching", "refId": "A" }
+      ]
+    }
+  ]
+}

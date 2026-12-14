@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum ArtifactType {
+  ARTIFACT_TYPE_UNSPECIFIED = 0;
+  ARTIFACT_TYPE_SKILL = 1;
+  ARTIFACT_TYPE_ROUTINE = 2;
+  ARTIFACT_TYPE_REFLEX = 3;
+  ARTIFACT_TYPE_TOOL = 4;
+  ARTIFACT_TYPE_RULE = 5;
+  ARTIFACT_TYPE_PROMPT = 6;
+  ARTIFACT_TYPE_PACKAGE = 7;
+  ARTIFACT_TYPE_OPENSPEC_CHANGE = 8;
+}
+
+// ArtifactStatus: the registry lifecycle is DRAFT -> PUBLISHED -> DEPRECATED.
+// EXPERIMENTAL, VERIFIED, APPROVED, REJECTED, IN_REVIEW and ARCHIVED are
+// legacy wire values: accepted on input (mapped onto the three states) and
+// never emitted.
+enum ArtifactStatus {
+  ARTIFACT_STATUS_UNSPECIFIED = 0;
+  ARTIFACT_STATUS_DRAFT = 1;
+  ARTIFACT_STATUS_EXPERIMENTAL = 2;
+  ARTIFACT_STATUS_VERIFIED = 3;
+  ARTIFACT_STATUS_APPROVED = 4;
+  ARTIFACT_STATUS_DEPRECATED = 5;
+  ARTIFACT_STATUS_REJECTED = 6;
+  ARTIFACT_STATUS_IN_REVIEW = 7;
+  ARTIFACT_STATUS_ARCHIVED = 8;
+  ARTIFACT_STATUS_PUBLISHED = 9;
+}
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  RISK_LEVEL_LOW = 1;
+  RISK_LEVEL_MEDIUM = 2;
+  RISK_LEVEL_HIGH = 3;
+}
+
+// PromotionRecord is one lifecycle transition in the provenance chain.
+message PromotionRecord {
+  string from_status = 1;
+  string to_status = 2;
+  google.protobuf.Timestamp at = 3;
+  string actor = 4;
+  string reason = 5;
+  string trigger = 6;
+}
+
+message Provenance {
+  repeated string source_sessions = 1;
+  repeated string parent_artifacts = 2;
+  string created_by = 3;
+  repeated PromotionRecord promotion_history = 4;
+}
